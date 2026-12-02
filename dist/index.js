@@ -26505,14 +26505,32 @@ function messageWithHint(error63) {
   return hint ? `${message2}
 Hint: ${hint}` : message2;
 }
+function systemErrorHint(error63) {
+  if (typeof error63 !== "object" || error63 === null) return void 0;
+  const { code: code2, path } = error63;
+  const file2 = typeof path === "string" && path !== "" ? path : void 0;
+  switch (code2) {
+    case "EACCES":
+    case "EPERM":
+      return file2 ? `The user running launchset can't access ${file2} (no permission for the file or its folder). In CI this happens when the checkout or an artifact belongs to another user than the one the job runs as: run the job as that user, or make the files writable for it.` : void 0;
+    case "EROFS":
+      return file2 ? `The file system is read-only, so launchset can't change ${file2}.` : void 0;
+    case "ENOSPC":
+    case "EDQUOT":
+      return "The disk is full (or over its quota). Free some space where launchset runs, then run it again.";
+    default:
+      return void 0;
+  }
+}
 function describeError(error63) {
   const text2 = errorMessage(error63);
   const match = EMBEDDED_HINT.exec(text2);
   const message2 = match ? text2.slice(0, match.index) : text2;
   const embedded = match ? text2.slice(match.index + match[0].length).trim() : "";
   const own2 = error63?.hint;
-  const hint = typeof own2 === "string" && own2.trim() !== "" ? own2.trim() : embedded;
-  const expected = error63 instanceof LaunchsetError || typeof error63 === "object" && error63 !== null && (EXPECTED_ERROR in error63 || "hint" in error63);
+  const system = systemErrorHint(error63);
+  const hint = typeof own2 === "string" && own2.trim() !== "" ? own2.trim() : embedded || system || "";
+  const expected = error63 instanceof LaunchsetError || system !== void 0 || typeof error63 === "object" && error63 !== null && (EXPECTED_ERROR in error63 || "hint" in error63);
   return hint ? { message: message2, hint, expected } : { message: message2, expected };
 }
 var LaunchsetError, EXPECTED_ERROR, EMBEDDED_HINT;
