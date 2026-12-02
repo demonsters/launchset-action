@@ -67605,32 +67605,32 @@ function decideStore(check3, ours, state) {
       message: `${state.store}: ${state.unit} ${ours} of version ${check3.version} is already uploaded${notes}`
     };
   }
-  let highest;
+  let highest2;
   for (const raw of state.numbers) {
     const parsed = parseBuildVersion(raw);
-    if (parsed && (!highest || compareBuildVersions(parsed, highest.parsed) > 0)) {
-      highest = { raw, parsed };
+    if (parsed && (!highest2 || compareBuildVersions(parsed, highest2.parsed) > 0)) {
+      highest2 = { raw, parsed };
     }
   }
-  if (!highest) {
+  if (!highest2) {
     return {
       alreadyPublished: false,
       message: `${state.store}: no builds yet, ${state.unit} ${ours} is free${notes}`
     };
   }
-  if (compareBuildVersions(highest.parsed, [ours]) >= 0) {
+  if (compareBuildVersions(highest2.parsed, [ours]) >= 0) {
     const offset2 = check3.offset ?? 0;
-    const lead = highest.parsed[0] ?? 0;
+    const lead = highest2.parsed[0] ?? 0;
     const minimum = offset2 + (lead - ours) + 1;
     const suggested = roundUpOffset(minimum);
     const extra = suggested === minimum ? "" : ` (at least ${minimum})`;
     throw new VerifyError(
-      `${state.store} already has ${state.unit} ${highest.raw}, which is >= this run's build number ${ours}. Uploading would fail. Raise buildNumber.offset in the launchset config from ${offset2} to ${suggested}${extra} so new build numbers are higher than the store's${notes}.`
+      `${state.store} already has ${state.unit} ${highest2.raw}, which is >= this run's build number ${ours}. Uploading would fail. Raise buildNumber.offset in the launchset config from ${offset2} to ${suggested}${extra} so new build numbers are higher than the store's${notes}.`
     );
   }
   return {
     alreadyPublished: false,
-    message: `${state.store}: highest ${state.unit} is ${highest.raw}, below this run's ${ours}: not published yet${notes}`
+    message: `${state.store}: highest ${state.unit} is ${highest2.raw}, below this run's ${ours}: not published yet${notes}`
   };
 }
 var init_store = __esm({
@@ -68540,7 +68540,8 @@ function playHint(status2, packageName) {
   return "";
 }
 async function verifyPlay(check3, ctx) {
-  const store = `Google Play (${check3.packageName})`;
+  const tracks = check3.tracks?.length ? [...new Set(check3.tracks)] : void 0;
+  const store = tracks ? `Google Play (${check3.packageName}, ${tracks.length > 1 ? "tracks" : "track"} ${tracks.join(", ")})` : `Google Play (${check3.packageName})`;
   const ours = requireBuildNumber(check3, store);
   const account = readServiceAccount(ctx.env);
   const token = await getPlayAccessToken(account, ctx);
@@ -68562,28 +68563,84 @@ async function verifyPlay(check3, ctx) {
     throw new VerifyError(`${API3}: opening an edit for ${check3.packageName} returned no edit id.`);
   }
   const editUrl = `${base}/edits/${encodeURIComponent(edit.id)}`;
-  let numbers;
+  let uploaded;
+  let releases;
   let deleteWarning;
   try {
-    const [bundlesResult, apksResult] = await Promise.allSettled([
+    const [bundlesResult, apksResult, tracksResult] = await Promise.allSettled([
       call("listing bundles", `${editUrl}/bundles`),
-      call("listing APKs", `${editUrl}/apks`)
+      call("listing APKs", `${editUrl}/apks`),
+      tracks ? call("listing tracks", `${editUrl}/tracks`) : Promise.resolve(void 0)
     ]);
     if (bundlesResult.status === "rejected") throw bundlesResult.reason;
     if (apksResult.status === "rejected") throw apksResult.reason;
+    if (tracksResult.status === "rejected") throw tracksResult.reason;
     const bundles = bundlesResult.value;
     const apks = apksResult.value;
-    numbers = [...bundles.bundles ?? [], ...apks.apks ?? []].map((entry) => entry.versionCode).filter((code2) => typeof code2 === "number" || typeof code2 === "string").map(String);
+    uploaded = versionCodes(
+      [...bundles.bundles ?? [], ...apks.apks ?? []].map((e) => e.versionCode)
+    );
+    if (tracks) releases = readTracks(tracksResult.value ?? {}, tracks, check3.packageName);
   } finally {
     deleteWarning = await deleteEdit(ctx, editUrl, auth2);
   }
+  const exact = uploaded.some((n) => Number(n) === ours);
+  const notes = [];
+  let onTracks;
+  if (tracks && releases) {
+    const listed = tracks.join(", ");
+    onTracks = releases.filter((r) => tracks.includes(r.track)).flatMap((r) => r.codes);
+    if (exact && !onTracks.some((n) => Number(n) === ours)) {
+      const elsewhere = releases.filter((r) => !tracks.includes(r.track) && r.codes.some((n) => Number(n) === ours)).map((r) => r.track);
+      if (elsewhere.length > 0) {
+        throw new VerifyError(
+          `${store}: versionCode ${ours} is already used by a release on ${elsewhere.join(", ")}, which store.tracks doesn't list. If that is this target's own build (promoted to another track), add the track to store.tracks. Otherwise another app of this package took the number: give the apps separate ranges with buildNumber.offset.`
+        );
+      }
+      notes.push(
+        `it isn't in a current release of ${listed}: a newer release replaced it, or it was never released`
+      );
+    }
+    const highestOverall = highest(uploaded);
+    if (highestOverall !== void 0 && highestOverall > (highest(onTracks) ?? 0)) {
+      notes.push(`only ${listed} count; the package's highest versionCode is ${highestOverall}`);
+    }
+  }
+  if (deleteWarning) notes.push(deleteWarning);
   return decideStore(check3, ours, {
     store,
     unit: "versionCode",
-    numbers,
-    exact: numbers.some((n) => Number(n) === ours),
-    notes: deleteWarning ? [deleteWarning] : []
+    numbers: onTracks ?? uploaded,
+    exact,
+    notes
   });
+}
+function versionCodes(values) {
+  return values.filter((code2) => typeof code2 === "number" || typeof code2 === "string").map(String);
+}
+function highest(numbers) {
+  const values = numbers.map(Number).filter(Number.isSafeInteger);
+  return values.length > 0 ? Math.max(...values) : void 0;
+}
+function readTracks(response, wanted, packageName) {
+  const all = (response.tracks ?? []).flatMap(
+    (t) => typeof t.track === "string" ? [
+      {
+        track: t.track,
+        codes: (Array.isArray(t.releases) ? t.releases : []).flatMap(
+          (r) => versionCodes(Array.isArray(r?.versionCodes) ? r.versionCodes : [])
+        )
+      }
+    ] : []
+  );
+  const missing = wanted.filter((name) => !all.some((t) => t.track === name));
+  if (missing.length > 0) {
+    const names = all.map((t) => t.track);
+    throw new VerifyError(
+      `${API3}: ${packageName} has no track ${missing.map((m) => `"${m}"`).join(" or ")} (store.tracks in the launchset config). Its tracks: ${names.length > 0 ? names.join(", ") : "none"}. Use the names as listed; form-factor tracks carry a prefix, like "tv:internal" or "wear:production".`
+    );
+  }
+  return all;
 }
 async function deleteEdit(ctx, editUrl, headers) {
   try {
@@ -68681,7 +68738,8 @@ function ascHint(status2) {
   return "";
 }
 async function verifyAppStore(check3, ctx) {
-  const store = `App Store Connect (app ${check3.appId})`;
+  const platform2 = PLATFORMS[check3.platform ?? "ios"];
+  const store = check3.platform && check3.platform !== "ios" ? `App Store Connect (app ${check3.appId}, ${platform2.name})` : `App Store Connect (app ${check3.appId})`;
   const ours = requireBuildNumber(check3, store);
   const token = await createAscToken(ctx);
   const headers = { authorization: `Bearer ${token}`, accept: "application/json" };
@@ -68710,16 +68768,16 @@ async function verifyAppStore(check3, ctx) {
     const versions = /* @__PURE__ */ new Map();
     for (const item of page.included ?? []) {
       if (item.type !== "preReleaseVersions") continue;
-      const { version: version3, platform: platform2 } = item.attributes ?? {};
+      const { version: version3, platform: platform3 } = item.attributes ?? {};
       versions.set(item.id, {
         ...typeof version3 === "string" ? { version: version3 } : {},
-        ...typeof platform2 === "string" ? { platform: platform2 } : {}
+        ...typeof platform3 === "string" ? { platform: platform3 } : {}
       });
     }
     for (const build2 of page.data ?? []) {
       const relation = build2.relationships?.preReleaseVersion?.data;
       const preRelease = relation ? versions.get(relation.id) : void 0;
-      if (preRelease?.platform && preRelease.platform !== IOS) {
+      if (preRelease?.platform && preRelease.platform !== platform2.api) {
         otherPlatforms++;
         continue;
       }
@@ -68751,10 +68809,10 @@ async function verifyAppStore(check3, ctx) {
     notes.push(`build ${ours} exists for version ${sameNumberVersion}, not ${check3.version}`);
   }
   if (ignored > 0) notes.push(`ignored ${ignored} build(s) without a numeric version`);
-  if (otherPlatforms > 0) notes.push(`ignored ${otherPlatforms} non-iOS build(s)`);
+  if (otherPlatforms > 0) notes.push(`ignored ${otherPlatforms} non-${platform2.name} build(s)`);
   return decideStore(check3, ours, { store, unit: "build", numbers, exact, notes });
 }
-var ASC_ENV, ASC_API, ASC_AUDIENCE, TOKEN_LIFETIME_SECONDS, MAX_PAGES, API4, IOS;
+var ASC_ENV, ASC_API, ASC_AUDIENCE, TOKEN_LIFETIME_SECONDS, MAX_PAGES, API4, PLATFORMS;
 var init_appstore = __esm({
   "src/verify/appstore.ts"() {
     "use strict";
@@ -68772,7 +68830,12 @@ var init_appstore = __esm({
     TOKEN_LIFETIME_SECONDS = 15 * 60;
     MAX_PAGES = 500;
     API4 = "App Store Connect";
-    IOS = "IOS";
+    PLATFORMS = {
+      ios: { api: "IOS", name: "iOS" },
+      tvos: { api: "TV_OS", name: "tvOS" },
+      visionos: { api: "VISION_OS", name: "visionOS" },
+      macos: { api: "MAC_OS", name: "macOS" }
+    };
   }
 });
 
@@ -69745,11 +69808,11 @@ function compareVersions(a, b) {
   return import_semver.default.compare(a, b);
 }
 function highestBump(bumps) {
-  let highest = "none";
+  let highest2 = "none";
   for (const bump of bumps) {
-    if (BUMPS.indexOf(bump) > BUMPS.indexOf(highest)) highest = bump;
+    if (BUMPS.indexOf(bump) > BUMPS.indexOf(highest2)) highest2 = bump;
   }
-  return highest;
+  return highest2;
 }
 function releaseBump(changesets) {
   const bump = highestBump(Array.from(changesets, (c) => c.bump));
@@ -69878,12 +69941,12 @@ function branchPreviewVersion(next, slug, runNumber) {
 }
 function nextPrereleaseNumber(next, preid, existingVersions) {
   const regex = new RegExp(`^${escapeRegExp(next)}-${escapeRegExp(preid)}\\.(0|[1-9]\\d*)$`);
-  let highest = -1;
+  let highest2 = -1;
   for (const version3 of existingVersions) {
     const match = regex.exec(version3);
-    if (match) highest = Math.max(highest, Number(match[1]));
+    if (match) highest2 = Math.max(highest2, Number(match[1]));
   }
-  return highest + 1;
+  return highest2 + 1;
 }
 function prereleaseVersion(next, preid, n) {
   assertPlain(next, "prerelease base version");
@@ -89964,10 +90027,19 @@ var androidSourceSchema = external_exports.discriminatedUnion("kind", [
 var androidTargetSchema = external_exports.strictObject({
   type: external_exports.literal("android"),
   source: androidSourceSchema,
-  store: external_exports.strictObject({ packageName: nonEmpty }).optional(),
+  store: external_exports.strictObject({
+    packageName: nonEmpty,
+    /**
+     * The Play tracks this target releases to (`internal`, `tv:internal`, …). When set, the
+     * store-ahead check only looks at these tracks, so apps that share the package on other
+     * tracks (an Android TV or Wear OS app on its own form-factor track) don't count.
+     */
+    tracks: external_exports.array(nonEmpty).min(1, "expected at least one track name").optional()
+  }).optional(),
   verify: external_exports.array(external_exports.literal("store")).default([]),
   ...commonTargetFields
 });
+var APPLE_PLATFORMS = ["ios", "tvos", "visionos", "macos"];
 var xcodeTargets = external_exports.array(nonEmpty).min(1, "expected at least one Xcode target name");
 var iosSourceSchema = external_exports.discriminatedUnion("kind", [
   external_exports.strictObject({
@@ -90002,7 +90074,14 @@ var iosSourceSchema = external_exports.discriminatedUnion("kind", [
 var iosTargetSchema = external_exports.strictObject({
   type: external_exports.literal("ios"),
   source: iosSourceSchema,
-  store: external_exports.strictObject({ appId: external_exports.string().regex(/^\d+$/, "expected the numeric Apple ID of the app") }).optional(),
+  store: external_exports.strictObject({
+    appId: external_exports.string().regex(/^\d+$/, "expected the numeric Apple ID of the app"),
+    /**
+     * Which platform's builds of the app record the check compares with. One record can hold
+     * iOS, tvOS, visionOS and macOS builds (universal purchase), each with its own numbers.
+     */
+    platform: external_exports.enum(APPLE_PLATFORMS).default("ios")
+  }).optional(),
   verify: external_exports.array(external_exports.literal("store")).default([]),
   ...commonTargetFields
 });
@@ -96796,19 +96875,19 @@ function planShip(input2, targetName, event) {
       notices: [`${targetName} ${version3} is already shipped: nothing to do.`]
     });
   }
-  const highest = highestMarkerVersion(index, targetName);
+  const highest2 = highestMarkerVersion(index, targetName);
   const notices = [];
-  if (highest !== null && compareVersions(version3, highest) < 0) {
+  if (highest2 !== null && compareVersions(version3, highest2) < 0) {
     if (!event.force) {
       throw new LaunchsetError(
         "ship-backwards",
-        `${targetName} already shipped ${highest}, which is higher than ${version3}: shipping a lower version goes backwards (stores reject lower versions)`,
+        `${targetName} already shipped ${highest2}, which is higher than ${version3}: shipping a lower version goes backwards (stores reject lower versions)`,
         {
-          hint: `Ship ${highest} or newer. To ship ${version3} anyway: --force (CLI), or the force option when starting the release workflow by hand.`
+          hint: `Ship ${highest2} or newer. To ship ${version3} anyway: --force (CLI), or the force option when starting the release workflow by hand.`
         }
       );
     }
-    notices.push(`Shipping ${version3} although ${targetName} already shipped ${highest} (force).`);
+    notices.push(`Shipping ${version3} although ${targetName} already shipped ${highest2} (force).`);
   }
   const options = event.attempt !== void 0 ? { attempt: event.attempt } : {};
   return finish(buildShipPlan(input2, targetName, version3, options), { notices });
@@ -97188,10 +97267,10 @@ function renderCheckComment(result, input2, addHelp) {
       `This is the launchset release ${PR}. Merging it releases every auto target.`
     );
   } else if (result.prChangesets.length > 0) {
-    const highest = releaseBump(result.prChangesets);
+    const highest2 = releaseBump(result.prChangesets);
     blocks.push(
       `### ${icon} launchset: ${plural2(result.prChangesets.length, "changeset")} found`,
-      `This ${PR}'s bump: **${highest ?? "none"}**. ${next}`.trim(),
+      `This ${PR}'s bump: **${highest2 ?? "none"}**. ${next}`.trim(),
       result.prChangesets.map(
         (c) => c.bump === "none" ? `- \`none\`: no release (${code(c.path)})` : `- \`${c.bump}\`: ${firstLine(c.summary)} (${code(c.path)})`
       ).join("\n")
@@ -98776,8 +98855,8 @@ function finalizePublish(input2) {
     ...complete ? [version3] : [],
     ...older.filter(isComplete).map((o) => o.version)
   ];
-  const highest = highestVersion([...tags.index.releases.keys(), ...releasing]);
-  const latestFor = (v) => !plan.maintenance && v === highest;
+  const highest2 = highestVersion([...tags.index.releases.keys(), ...releasing]);
+  const latestFor = (v) => !plan.maintenance && v === highest2;
   const release2 = (v, sha) => {
     const vTag = releaseTag(config2.tags, v);
     if (tags.index.releases.has(v)) {
@@ -102024,12 +102103,22 @@ async function runCheck(kind, target, run, ctx) {
   if (kind === "store" && target.type === "android") {
     if (!target.store) throw missingConfig(target.name, "store.packageName");
     const { verifyPlay: verifyPlay2 } = await Promise.resolve().then(() => (init_play(), play_exports));
-    return verifyPlay2({ ...store, packageName: target.store.packageName }, ctx);
+    return verifyPlay2(
+      {
+        ...store,
+        packageName: target.store.packageName,
+        ...target.store.tracks ? { tracks: target.store.tracks } : {}
+      },
+      ctx
+    );
   }
   if (kind === "store" && target.type === "ios") {
     if (!target.store) throw missingConfig(target.name, "store.appId");
     const { verifyAppStore: verifyAppStore2 } = await Promise.resolve().then(() => (init_appstore(), appstore_exports));
-    return verifyAppStore2({ ...store, appId: target.store.appId }, ctx);
+    return verifyAppStore2(
+      { ...store, appId: target.store.appId, platform: target.store.platform },
+      ctx
+    );
   }
   if (kind === "registry" && target.type === "docker") {
     const docker = run.target.docker;
