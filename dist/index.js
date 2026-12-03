@@ -90882,6 +90882,17 @@ function versionTagShas(tags, version3, options) {
     return sha ? [sha] : [];
   });
 }
+function taggedVersionSha(tags, version3, options) {
+  const partial2 = options.partial ? tags.index.partials.get(version3) : void 0;
+  const partialSha = partial2 === void 0 ? void 0 : tags.shas.get(partial2);
+  if (partialSha !== void 0) return partialSha;
+  return byVotes(versionTagShas(tags, version3, { partial: false }))[0];
+}
+function byVotes(shas) {
+  const counts = /* @__PURE__ */ new Map();
+  for (const sha of shas) counts.set(sha, (counts.get(sha) ?? 0) + 1);
+  return [...counts.keys()].sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0));
+}
 function latestRelease(index) {
   return highestVersion(index.releases.keys());
 }
@@ -90920,9 +90931,22 @@ function prereleaseVersions(index) {
 function autoTargets(config2) {
   return Object.entries(config2.targets).filter(([, target]) => target.release === "auto").map(([name]) => name);
 }
-function missingAutoTargets(index, config2, version3) {
-  const marked = markersFor(index, version3);
-  return autoTargets(config2).filter((name) => !marked.has(name));
+function autoTargetsAt(tags, config2, version3, sha) {
+  const result = { shipped: [], missing: [], conflicts: [] };
+  for (const target of autoTargets(config2)) {
+    const state = markerAt(tags, target, version3, sha);
+    if (state === "shipped") result.shipped.push(target);
+    else if (state === "missing") result.missing.push(target);
+    else result.conflicts.push(state);
+  }
+  return result;
+}
+function markerAt(tags, target, version3, sha) {
+  const own2 = tags.index.markerTags.filter((m) => m.target === target && m.version === version3);
+  const first = own2[0];
+  if (first === void 0) return "missing";
+  if (own2.some((m) => tags.shas.get(m.tag) === sha)) return "shipped";
+  return { target, tag: first.tag, sha: tags.shas.get(first.tag) ?? "" };
 }
 
 // src/core/plan-common.ts
@@ -91057,6 +91081,20 @@ function describeManualTarget(status2) {
   }
   const behind = status2.releasesBehind === 0 ? "up to date" : `${plural2(status2.releasesBehind, "release")} behind`;
   return `${code(status2.target)}: ${status2.lastShipped} (${behind})`;
+}
+function describeMarkerConflicts(conflicts, version3, releaseSha) {
+  const where = conflicts.map(
+    (c) => `${code(c.tag)} points to ${c.sha ? code(c.sha.slice(0, 7)) : "an unknown commit"}`
+  );
+  const targets = joinWords(conflicts.map((c) => code(c.target)));
+  return `${joinWords(where)}, not to the release commit ${code(releaseSha.slice(0, 7))} of ${version3}, so ${targets} didn't ship that commit.`;
+}
+function markerConflictHint(conflicts, version3) {
+  const commands = conflicts.flatMap((c) => [
+    code(`git push origin :refs/tags/${c.tag}`),
+    code(`git tag -d ${c.tag}`)
+  ]);
+  return `launchset never moves tags. If nothing shipped ${version3} from ${conflicts.length === 1 ? "that commit" : "those commits"} (an abandoned attempt, or a tag made by hand), delete ${conflicts.length === 1 ? "the marker" : "the markers"} on the remote and locally (${joinWords(commands)}) and retry the release. If it did ship, release a new version instead.`;
 }
 function joinWords(words) {
   if (words.length <= 1) return words.join("");
@@ -96927,7 +96965,7 @@ function planRelease(input2) {
         { hint: forgeHints(input2.host).fullHistoryRetry }
       );
     }
-    const missing = missingAutoTargets(index, config2, version3);
+    const { missing } = autoTargetsAt(input2.tags, config2, version3, input2.releaseCommit);
     return planPublish(input2, maintenance, input2.releaseCommit, [
       `Retrying the release of ${version3} from its release commit ${input2.releaseCommit.slice(0, 7)}${missing.length > 0 ? `: building ${joinWords(missing.map(code))}` : ""}.`,
       ...pendingNote()
@@ -96943,11 +96981,17 @@ function planRelease(input2) {
     );
     currentReleaseCommit = input2.tags.shas.get(partial2) ?? input2.releaseCommit;
   } else if (!released && event.kind === "push") {
-    const missing = missingAutoTargets(index, config2, version3);
+    currentReleaseCommit = input2.releaseCommit ?? markerCommit(input2, version3);
+    const at = autoTargetsAt(input2.tags, config2, version3, currentReleaseCommit ?? "");
+    const missing = autoTargets(config2).filter((t) => !at.shipped.includes(t));
     warnings.push(
       `${version3} is not released (missing ${joinWords(missing.map(code))}); pushes don't retry it: re-run the failed jobs, or start the release workflow by hand (workflow_dispatch without inputs). A newer release supersedes it.`
     );
-    currentReleaseCommit = input2.releaseCommit ?? markerCommit(input2, version3);
+    if (currentReleaseCommit !== void 0 && at.conflicts.length > 0) {
+      warnings.push(
+        `${describeMarkerConflicts(at.conflicts, version3, currentReleaseCommit)} ${markerConflictHint(at.conflicts, version3)}`
+      );
+    }
     if (currentReleaseCommit === void 0) commitsUsable = false;
   } else if (released && event.kind === "dispatch") {
     notices.push(
@@ -97017,7 +97061,14 @@ function planPublish(input2, maintenance, releaseSha, notices) {
   const { config: config2 } = input2;
   const index = input2.tags.index;
   const version3 = input2.version;
-  const matrix = missingAutoTargets(index, config2, version3);
+  const { missing: matrix, conflicts } = autoTargetsAt(input2.tags, config2, version3, releaseSha);
+  if (conflicts.length > 0) {
+    throw new LaunchsetError(
+      "marker-conflict",
+      `can't publish ${version3}: ${describeMarkerConflicts(conflicts, version3, releaseSha)}`,
+      { hint: markerConflictHint(conflicts, version3) }
+    );
+  }
   const latest = latestRelease(index);
   const notLatest = latest !== null && compareVersions(version3, latest) < 0;
   const plan = buildPlan(input2, {
@@ -97043,7 +97094,7 @@ function planPublish(input2, maintenance, releaseSha, notices) {
   return finish(plan, { notices });
 }
 function markerCommit(input2, version3) {
-  return versionTagShas(input2.tags, version3, { partial: false })[0];
+  return taggedVersionSha(input2.tags, version3, { partial: false });
 }
 function commitsAfter(commits, sha) {
   if (sha === void 0) return [...commits];
@@ -98977,7 +99028,7 @@ function finalizeCandidates(config2, tags, version3, releasesWithTag) {
     if (![...targets].some((t) => auto.has(t))) continue;
     const partial2 = tags.index.partials.get(v);
     if (partial2 !== void 0 && releasesWithTag?.has(partial2)) continue;
-    const sha = versionTagShas(tags, v, { partial: true })[0];
+    const sha = taggedVersionSha(tags, v, { partial: true });
     if (sha !== void 0) candidates.push({ version: v, sha });
   }
   return candidates.sort((a, b) => import_semver5.default.compare(a.version, b.version));
@@ -99051,6 +99102,7 @@ function finalizePublish(input2) {
   const warnings = [];
   const notices = [];
   const changelogFile = config2.changelog.file;
+  const own2 = autoTargetsAt(tags, config2, version3, plan.releaseSha);
   const ownPartial = tags.index.partials.get(version3);
   if (ownPartial !== void 0) {
     const result2 = {
@@ -99058,7 +99110,8 @@ function finalizePublish(input2) {
       status: "superseded",
       version: version3,
       tag: tag2,
-      missing: missingAutoTargets(tags.index, config2, version3),
+      missing: own2.missing,
+      conflicts: own2.conflicts,
       superseded: [],
       completed: [],
       actions: [],
@@ -99072,15 +99125,23 @@ function finalizePublish(input2) {
     result2.summary = renderFinalizeSummary(result2, input2.host);
     return result2;
   }
-  const missing = missingAutoTargets(tags.index, config2, version3);
-  const complete = missing.length === 0;
+  const { missing, conflicts } = own2;
+  const complete = missing.length === 0 && conflicts.length === 0;
   const auto = autoTargets(config2);
-  const older = [...input2.unfinished ?? []].filter((u) => isPlainVersion(u.version) && import_semver5.default.lt(u.version, version3)).filter((u) => !tags.index.releases.has(u.version)).sort((a, b) => import_semver5.default.compare(a.version, b.version)).map((u) => ({
-    ...u,
-    shipped: auto.filter((t) => hasMarker(tags.index, t, u.version)),
-    notShipped: auto.filter((t) => !hasMarker(tags.index, t, u.version)),
-    partial: tags.index.partials.has(u.version)
-  }));
+  const older = [...input2.unfinished ?? []].filter((u) => isPlainVersion(u.version) && import_semver5.default.lt(u.version, version3)).filter((u) => !tags.index.releases.has(u.version)).sort((a, b) => import_semver5.default.compare(a.version, b.version)).map((u) => {
+    const at = autoTargetsAt(tags, config2, u.version, u.sha);
+    if (at.conflicts.length > 0) {
+      warnings.push(
+        `${describeMarkerConflicts(at.conflicts, u.version, u.sha)} ${at.conflicts.length === 1 ? "It doesn't" : "They don't"} count as shipped for ${u.version}.`
+      );
+    }
+    return {
+      ...u,
+      shipped: at.shipped,
+      notShipped: auto.filter((t) => !at.shipped.includes(t)),
+      partial: tags.index.partials.has(u.version)
+    };
+  });
   const isComplete = (o) => !o.partial && o.shipped.length > 0 && o.notShipped.length === 0;
   const releasing = [
     ...complete ? [version3] : [],
@@ -99127,9 +99188,16 @@ function finalizePublish(input2) {
       if (backportAction) otherActions.push(backportAction);
     }
   };
+  if (conflicts.length > 0) {
+    failures.push(
+      `${tag2} is not released: ${describeMarkerConflicts(conflicts, version3, plan.releaseSha)}
+
+${markerConflictHint(conflicts, version3)}`
+    );
+  }
   if (complete) {
     release2(version3, plan.releaseSha);
-  } else {
+  } else if (missing.length > 0) {
     failures.push(
       `${tag2} is not released: ${plural2(missing.length, "auto target")} ${missing.length === 1 ? "has" : "have"} no marker for ${version3} yet: ${joinWords(missing.map(code))}.
 
@@ -99186,6 +99254,7 @@ Re-run the failed build jobs, or start the release workflow by hand (workflow_di
     version: version3,
     tag: tag2,
     missing,
+    conflicts,
     superseded,
     completed,
     actions: [...tagActions, ...releaseActions, ...otherActions],
@@ -99249,8 +99318,16 @@ function finalizeShip(input2) {
   const failures = [];
   const warnings = [];
   const notices = [];
-  const marked = hasMarker(tags.index, target, version3);
-  if (!marked) {
+  const state = markerAt(tags, target, version3, plan.releaseSha);
+  const marked = state === "shipped";
+  const conflicts = typeof state === "object" ? [state] : [];
+  if (conflicts.length > 0) {
+    failures.push(
+      `${describeMarkerConflicts(conflicts, version3, plan.releaseSha)}
+
+${markerConflictHint(conflicts, version3)}`
+    );
+  } else if (!marked) {
     failures.push(
       `${target} ${version3} has no marker yet, so it didn't ship: the build job failed or didn't reach the mark step.
 
@@ -99306,7 +99383,8 @@ Fix the build and start the ship again (same target and version).`
     status: marked ? "shipped" : "not-shipped",
     version: version3,
     tag: tag2,
-    missing: marked ? [] : [target],
+    missing: state === "missing" ? [target] : [],
+    conflicts,
     superseded: [],
     completed: [],
     actions,
@@ -99588,6 +99666,11 @@ async function firstParentCandidates(git, ref, paths) {
     return { sha, firstParent: firstParent || void 0 };
   });
 }
+async function introducesVersion(git, sha, version3, readVersion) {
+  if (await readVersion(sha) !== version3) return false;
+  const [firstParent] = await git.parents(sha);
+  return firstParent === void 0 || await readVersion(firstParent) !== version3;
+}
 async function isVersionChange(sha, firstParent, readVersion) {
   const version3 = await readVersion(sha);
   const parentVersion = firstParent === void 0 ? void 0 : await readVersion(firstParent);
@@ -99733,8 +99816,17 @@ async function rootVersionReader(context) {
   return versionReader(context.git, await versionFilePath(context));
 }
 async function taggedReleaseCommit(context, tags, version3, head = "HEAD") {
-  for (const sha of versionTagShas(tags, version3, { partial: true })) {
-    if (await context.git.isAncestor(sha, head)) return sha;
+  const partial2 = tags.index.partials.get(version3);
+  const partialSha = partial2 === void 0 ? void 0 : tags.shas.get(partial2);
+  const candidates = /* @__PURE__ */ new Set([
+    ...partialSha === void 0 ? [] : [partialSha],
+    ...byVotes(versionTagShas(tags, version3, { partial: false }))
+  ]);
+  let reader;
+  for (const sha of candidates) {
+    if (!await context.git.isAncestor(sha, head)) continue;
+    reader ??= await rootVersionReader(context);
+    if (await introducesVersion(context.git, sha, version3, reader)) return sha;
   }
   return void 0;
 }
@@ -100593,7 +100685,7 @@ async function finalize2(context, options) {
   };
   if (backportPr) outputs["pr-number"] = String(backportPr.number);
   const lines = [
-    result.status === "superseded" ? `${result.version} was superseded by a newer release: it never gets ${result.tag}` : `${result.tag}: ${result.status}${result.missing.length > 0 ? ` (missing: ${result.missing.join(", ")})` : ""}`,
+    result.status === "superseded" ? `${result.version} was superseded by a newer release: it never gets ${result.tag}` : `${result.tag}: ${result.status}${result.missing.length > 0 ? ` (missing: ${result.missing.join(", ")})` : ""}${result.conflicts.length > 0 ? ` (marker on another commit: ${result.conflicts.map((c) => c.tag).join(", ")})` : ""}`,
     ...executed.map((e) => `  ${describe5(e, context.host)}`),
     ...result.failures.map((f) => `error: ${plain(f.split("\n")[0] ?? f)}`),
     ...noteLines(result.warnings, result.notices)
