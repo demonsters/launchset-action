@@ -2177,9 +2177,9 @@ var require_dispatcher_base = __commonJS({
       }
       close(callback2) {
         if (callback2 === void 0) {
-          return new Promise((resolve9, reject) => {
+          return new Promise((resolve10, reject) => {
             this.close((err, data) => {
-              return err ? reject(err) : resolve9(data);
+              return err ? reject(err) : resolve10(data);
             });
           });
         }
@@ -2217,12 +2217,12 @@ var require_dispatcher_base = __commonJS({
           err = null;
         }
         if (callback2 === void 0) {
-          return new Promise((resolve9, reject) => {
+          return new Promise((resolve10, reject) => {
             this.destroy(err, (err2, data) => {
               return err2 ? (
                 /* istanbul ignore next: should never error */
                 reject(err2)
-              ) : resolve9(data);
+              ) : resolve10(data);
             });
           });
         }
@@ -4489,8 +4489,8 @@ var require_util2 = __commonJS({
     function createDeferredPromise() {
       let res;
       let rej;
-      const promise3 = new Promise((resolve9, reject) => {
-        res = resolve9;
+      const promise3 = new Promise((resolve10, reject) => {
+        res = resolve10;
         rej = reject;
       });
       return { promise: promise3, resolve: res, reject: rej };
@@ -6741,12 +6741,12 @@ upgrade: ${upgrade}\r
           cb();
         }
       }
-      const waitForDrain = () => new Promise((resolve9, reject) => {
+      const waitForDrain = () => new Promise((resolve10, reject) => {
         assert2(callback2 === null);
         if (socket[kError]) {
           reject(socket[kError]);
         } else {
-          callback2 = resolve9;
+          callback2 = resolve10;
         }
       });
       socket.on("close", onDrain).on("drain", onDrain);
@@ -7416,12 +7416,12 @@ var require_client_h2 = __commonJS({
           cb();
         }
       }
-      const waitForDrain = () => new Promise((resolve9, reject) => {
+      const waitForDrain = () => new Promise((resolve10, reject) => {
         assert2(callback2 === null);
         if (socket[kError]) {
           reject(socket[kError]);
         } else {
-          callback2 = resolve9;
+          callback2 = resolve10;
         }
       });
       h2stream.on("close", onDrain).on("drain", onDrain);
@@ -7900,16 +7900,16 @@ var require_client = __commonJS({
         return this[kNeedDrain] < 2;
       }
       async [kClose]() {
-        return new Promise((resolve9) => {
+        return new Promise((resolve10) => {
           if (this[kSize]) {
-            this[kClosedResolve] = resolve9;
+            this[kClosedResolve] = resolve10;
           } else {
-            resolve9(null);
+            resolve10(null);
           }
         });
       }
       async [kDestroy](err) {
-        return new Promise((resolve9) => {
+        return new Promise((resolve10) => {
           const requests = this[kQueue].splice(this[kPendingIdx]);
           for (let i = 0; i < requests.length; i++) {
             const request2 = requests[i];
@@ -7920,7 +7920,7 @@ var require_client = __commonJS({
               this[kClosedResolve]();
               this[kClosedResolve] = null;
             }
-            resolve9(null);
+            resolve10(null);
           };
           if (this[kHTTPContext]) {
             this[kHTTPContext].destroy(err, callback2);
@@ -7971,7 +7971,7 @@ var require_client = __commonJS({
         });
       }
       try {
-        const socket = await new Promise((resolve9, reject) => {
+        const socket = await new Promise((resolve10, reject) => {
           client[kConnector]({
             host,
             hostname: hostname3,
@@ -7983,7 +7983,7 @@ var require_client = __commonJS({
             if (err) {
               reject(err);
             } else {
-              resolve9(socket2);
+              resolve10(socket2);
             }
           });
         });
@@ -8319,8 +8319,8 @@ var require_pool_base = __commonJS({
         if (this[kQueue].isEmpty()) {
           await Promise.all(this[kClients].map((c) => c.close()));
         } else {
-          await new Promise((resolve9) => {
-            this[kClosedResolve] = resolve9;
+          await new Promise((resolve10) => {
+            this[kClosedResolve] = resolve10;
           });
         }
       }
@@ -9589,7 +9589,7 @@ var require_readable = __commonJS({
         if (this._readableState.closeEmitted) {
           return null;
         }
-        return await new Promise((resolve9, reject) => {
+        return await new Promise((resolve10, reject) => {
           if (this[kContentLength] > limit) {
             this.destroy(new AbortError());
           }
@@ -9602,7 +9602,7 @@ var require_readable = __commonJS({
             if (signal?.aborted) {
               reject(signal.reason ?? new AbortError());
             } else {
-              resolve9(null);
+              resolve10(null);
             }
           }).on("error", noop4).on("data", function(chunk) {
             limit -= chunk.length;
@@ -9621,7 +9621,7 @@ var require_readable = __commonJS({
     }
     async function consume(stream, type) {
       assert2(!stream[kConsume]);
-      return new Promise((resolve9, reject) => {
+      return new Promise((resolve10, reject) => {
         if (isUnusable(stream)) {
           const rState = stream._readableState;
           if (rState.destroyed && rState.closeEmitted === false) {
@@ -9638,7 +9638,7 @@ var require_readable = __commonJS({
             stream[kConsume] = {
               type,
               stream,
-              resolve: resolve9,
+              resolve: resolve10,
               reject,
               length: 0,
               body: []
@@ -9708,18 +9708,18 @@ var require_readable = __commonJS({
       return buffer;
     }
     function consumeEnd(consume2) {
-      const { type, body, resolve: resolve9, stream, length } = consume2;
+      const { type, body, resolve: resolve10, stream, length } = consume2;
       try {
         if (type === "text") {
-          resolve9(chunksDecode(body, length));
+          resolve10(chunksDecode(body, length));
         } else if (type === "json") {
-          resolve9(JSON.parse(chunksDecode(body, length)));
+          resolve10(JSON.parse(chunksDecode(body, length)));
         } else if (type === "arrayBuffer") {
-          resolve9(chunksConcat(body, length).buffer);
+          resolve10(chunksConcat(body, length).buffer);
         } else if (type === "blob") {
-          resolve9(new Blob(body, { type: stream[kContentType] }));
+          resolve10(new Blob(body, { type: stream[kContentType] }));
         } else if (type === "bytes") {
-          resolve9(chunksConcat(body, length));
+          resolve10(chunksConcat(body, length));
         }
         consumeFinish(consume2);
       } catch (err) {
@@ -9976,9 +9976,9 @@ var require_api_request = __commonJS({
     };
     function request2(opts, callback2) {
       if (callback2 === void 0) {
-        return new Promise((resolve9, reject) => {
+        return new Promise((resolve10, reject) => {
           request2.call(this, opts, (err, data) => {
-            return err ? reject(err) : resolve9(data);
+            return err ? reject(err) : resolve10(data);
           });
         });
       }
@@ -10201,9 +10201,9 @@ var require_api_stream = __commonJS({
     };
     function stream(opts, factory, callback2) {
       if (callback2 === void 0) {
-        return new Promise((resolve9, reject) => {
+        return new Promise((resolve10, reject) => {
           stream.call(this, opts, factory, (err, data) => {
-            return err ? reject(err) : resolve9(data);
+            return err ? reject(err) : resolve10(data);
           });
         });
       }
@@ -10488,9 +10488,9 @@ var require_api_upgrade = __commonJS({
     };
     function upgrade(opts, callback2) {
       if (callback2 === void 0) {
-        return new Promise((resolve9, reject) => {
+        return new Promise((resolve10, reject) => {
           upgrade.call(this, opts, (err, data) => {
-            return err ? reject(err) : resolve9(data);
+            return err ? reject(err) : resolve10(data);
           });
         });
       }
@@ -10582,9 +10582,9 @@ var require_api_connect = __commonJS({
     };
     function connect(opts, callback2) {
       if (callback2 === void 0) {
-        return new Promise((resolve9, reject) => {
+        return new Promise((resolve10, reject) => {
           connect.call(this, opts, (err, data) => {
-            return err ? reject(err) : resolve9(data);
+            return err ? reject(err) : resolve10(data);
           });
         });
       }
@@ -14447,7 +14447,7 @@ var require_fetch = __commonJS({
       function dispatch2({ body }) {
         const url2 = requestCurrentURL(request2);
         const agent = fetchParams.controller.dispatcher;
-        return new Promise((resolve9, reject) => agent.dispatch(
+        return new Promise((resolve10, reject) => agent.dispatch(
           {
             path: url2.pathname + url2.search,
             origin: url2.origin,
@@ -14523,7 +14523,7 @@ var require_fetch = __commonJS({
               }
               this.body = new Readable({ read: resume });
               const onError = this.onError.bind(this);
-              resolve9({
+              resolve10({
                 status: status2,
                 statusText,
                 headersList,
@@ -14566,7 +14566,7 @@ var require_fetch = __commonJS({
               for (let i = 0; i < rawHeaders.length; i += 2) {
                 headersList.append(bufferToLowerCasedHeaderName(rawHeaders[i]), rawHeaders[i + 1].toString("latin1"), true);
               }
-              resolve9({
+              resolve10({
                 status: status2,
                 statusText: STATUS_CODES[status2],
                 headersList,
@@ -18307,8 +18307,8 @@ var require_util8 = __commonJS({
       return true;
     }
     function delay(ms2) {
-      return new Promise((resolve9) => {
-        setTimeout(resolve9, ms2).unref();
+      return new Promise((resolve10) => {
+        setTimeout(resolve10, ms2).unref();
       });
     }
     module.exports = {
@@ -33467,8 +33467,8 @@ var require_jiti = __commonJS({
         }
         const He = /^[/\\]{2}/, ze = /^[/\\](?![/\\])|^[/\\]{2}(?!\.)|^[A-Za-z]:[/\\]/, Je = /^[A-Za-z]:$/, Ye = /.(\.[^./]+|\.)$/, pathe_M_eThtNZ_normalize = function(e3) {
           if (0 === e3.length) return ".";
-          const t3 = (e3 = pathe_M_eThtNZ_normalizeWindowsPath(e3)).match(He), i2 = isAbsolute3(e3), n2 = "/" === e3[e3.length - 1];
-          return 0 === (e3 = normalizeString(e3, !i2)).length ? i2 ? "/" : n2 ? "./" : "." : (n2 && (e3 += "/"), Je.test(e3) && (e3 += "/"), t3 ? i2 ? `//${e3}` : `//./${e3}` : i2 && !isAbsolute3(e3) ? `/${e3}` : e3);
+          const t3 = (e3 = pathe_M_eThtNZ_normalizeWindowsPath(e3)).match(He), i2 = isAbsolute4(e3), n2 = "/" === e3[e3.length - 1];
+          return 0 === (e3 = normalizeString(e3, !i2)).length ? i2 ? "/" : n2 ? "./" : "." : (n2 && (e3 += "/"), Je.test(e3) && (e3 += "/"), t3 ? i2 ? `//${e3}` : `//./${e3}` : i2 && !isAbsolute4(e3) ? `/${e3}` : e3);
         }, pathe_M_eThtNZ_join = function(...e3) {
           let t3 = "";
           for (const i2 of e3) if (i2) if (t3.length > 0) {
@@ -33484,9 +33484,9 @@ var require_jiti = __commonJS({
           let t3 = "", i2 = false;
           for (let n2 = (e3 = e3.map((e4) => pathe_M_eThtNZ_normalizeWindowsPath(e4))).length - 1; n2 >= -1 && !i2; n2--) {
             const a2 = n2 >= 0 ? e3[n2] : pathe_M_eThtNZ_cwd();
-            a2 && 0 !== a2.length && (t3 = `${a2}/${t3}`, i2 = isAbsolute3(a2));
+            a2 && 0 !== a2.length && (t3 = `${a2}/${t3}`, i2 = isAbsolute4(a2));
           }
-          return t3 = normalizeString(t3, !i2), i2 && !isAbsolute3(t3) ? `/${t3}` : t3.length > 0 ? t3 : ".";
+          return t3 = normalizeString(t3, !i2), i2 && !isAbsolute4(t3) ? `/${t3}` : t3.length > 0 ? t3 : ".";
         };
         function normalizeString(e3, t3) {
           let i2 = "", n2 = 0, a2 = -1, c2 = 0, l2 = null;
@@ -33517,7 +33517,7 @@ var require_jiti = __commonJS({
           }
           return i2;
         }
-        const isAbsolute3 = function(e3) {
+        const isAbsolute4 = function(e3) {
           return ze.test(e3);
         }, extname = function(e3) {
           if (".." === e3) return "";
@@ -33525,8 +33525,8 @@ var require_jiti = __commonJS({
           return t3 && t3[1] || "";
         }, pathe_M_eThtNZ_dirname = function(e3) {
           const t3 = pathe_M_eThtNZ_normalizeWindowsPath(e3).replace(/\/$/, "").split("/").slice(0, -1);
-          return 1 === t3.length && Je.test(t3[0]) && (t3[0] += "/"), t3.join("/") || (isAbsolute3(e3) ? "/" : ".");
-        }, basename5 = function(e3, t3) {
+          return 1 === t3.length && Je.test(t3[0]) && (t3[0] += "/"), t3.join("/") || (isAbsolute4(e3) ? "/" : ".");
+        }, basename6 = function(e3, t3) {
           const i2 = pathe_M_eThtNZ_normalizeWindowsPath(e3).split("/");
           let n2 = "";
           for (let e4 = i2.length - 1; e4 >= 0; e4--) {
@@ -34001,7 +34001,7 @@ Default "index" lookups for the main are deprecated for ES modules.`, "Deprecati
           }
           if (/(?:node|data|http|https):/.test(e3)) return e3;
           if (st.has(e3)) return "node:" + e3;
-          if (e3.startsWith("file://") && (e3 = fileURLToPath2(e3)), isAbsolute3(e3)) try {
+          if (e3.startsWith("file://") && (e3 = fileURLToPath2(e3)), isAbsolute4(e3)) try {
             if ((0, $e.statSync)(e3).isFile()) return pathToFileURL(e3);
           } catch (e4) {
             if ("ENOENT" !== e4?.code) throw e4;
@@ -34239,7 +34239,7 @@ Default "index" lookups for the main are deprecated for ES modules.`, "Deprecati
         }
         function nativeImportOrRequire(e3, t3, i2) {
           return i2 && e3.nativeImport ? e3.nativeImport((function(e4) {
-            return ni && isAbsolute3(e4) ? pathToFileURL(e4) : e4;
+            return ni && isAbsolute4(e4) ? pathToFileURL(e4) : e4;
           })(t3)).then((t4) => jitiInteropDefault(e3, t4)) : jitiInteropDefault(e3, e3.nativeRequire(t3));
         }
         const Ti = "9";
@@ -34247,7 +34247,7 @@ Default "index" lookups for the main are deprecated for ES modules.`, "Deprecati
           if (!e3.opts.fsCache || !t3.filename) return i2();
           const n2 = ` /* v${Ti}-${utils_hash(t3.source, 16)} */
 `;
-          let a2 = `${basename5(pathe_M_eThtNZ_dirname(t3.filename))}-${(function(e4) {
+          let a2 = `${basename6(pathe_M_eThtNZ_dirname(t3.filename))}-${(function(e4) {
             const t4 = e4.split(Wt).pop();
             if (!t4) return;
             const i3 = t4.lastIndexOf(".");
@@ -34293,7 +34293,7 @@ Default "index" lookups for the main are deprecated for ES modules.`, "Deprecati
           return i2.startsWith("#!") && (i2 = "// " + i2), i2;
         }
         function eval_evalModule(t3, i2, n2 = {}) {
-          const a2 = n2.id || (n2.filename ? basename5(n2.filename) : `_jitiEval.${n2.ext || (n2.async ? "mjs" : "js")}`), c2 = n2.filename || jitiResolve(t3, a2, { async: n2.async }), l2 = n2.ext || extname(c2), y2 = n2.cache || t3.parentCache || {}, E2 = /\.[cm]?tsx?$/.test(l2), w2 = ".mjs" === l2 || ".js" === l2 && "module" === (function(e3) {
+          const a2 = n2.id || (n2.filename ? basename6(n2.filename) : `_jitiEval.${n2.ext || (n2.async ? "mjs" : "js")}`), c2 = n2.filename || jitiResolve(t3, a2, { async: n2.async }), l2 = n2.ext || extname(c2), y2 = n2.cache || t3.parentCache || {}, E2 = /\.[cm]?tsx?$/.test(l2), w2 = ".mjs" === l2 || ".js" === l2 && "module" === (function(e3) {
             for (; e3 && "." !== e3 && "/" !== e3; ) {
               e3 = pathe_M_eThtNZ_join(e3, "..");
               try {
@@ -34341,7 +34341,7 @@ Default "index" lookups for the main are deprecated for ES modules.`, "Deprecati
                     (0, $e.mkdirSync)(n4, { recursive: true });
                   } catch {
                   }
-                  const a4 = pathe_M_eThtNZ_join(n4, `${basename5(i6, extname(i6))}-${Date.now()}-${Math.random().toString(36).slice(2)}.mjs`);
+                  const a4 = pathe_M_eThtNZ_join(n4, `${basename6(i6, extname(i6))}-${Date.now()}-${Math.random().toString(36).slice(2)}.mjs`);
                   return (0, $e.writeFileSync)(a4, t5), a4;
                 })(l3, n3), debug2(t4, "[esm]", "[tempfile]", c4), a3(pathToFileURL(c4))), E3 = y3 ? a3(y3).catch((e3) => {
                   if ("ENAMETOOLONG" !== e3?.code) throw e3;
@@ -34716,7 +34716,7 @@ Did you specify these with the most recent transformation maps first?`);
             for (let e5 = 1; e5 < s; e5++) a += "/" + n[e5];
             (!a || o && !a.endsWith("/..")) && (a += "/"), e4.path = a;
           }
-          function resolve9(e4, t3) {
+          function resolve10(e4, t3) {
             if (!e4 && !t3) return "";
             const r3 = parseUrl2(e4);
             let n = r3.type;
@@ -34753,7 +34753,7 @@ Did you specify these with the most recent transformation maps first?`);
                 return r3.scheme + "//" + r3.user + r3.host + r3.port + r3.path + s;
             }
           }
-          return resolve9;
+          return resolve10;
         })();
       }, "./node_modules/.pnpm/@jridgewell+sourcemap-codec@1.5.5/node_modules/@jridgewell/sourcemap-codec/dist/sourcemap-codec.umd.js"(e2, t2, r2) {
         var n;
@@ -68840,7 +68840,7 @@ var init_appstore = __esm({
 });
 
 // action/src/index.ts
-import { resolve as resolve8 } from "node:path";
+import { resolve as resolve9 } from "node:path";
 
 // node_modules/.pnpm/@actions+core@3.0.1/node_modules/@actions/core/lib/command.js
 import * as os from "os";
@@ -69004,11 +69004,11 @@ import { EOL as EOL3 } from "os";
 import { constants, promises } from "fs";
 var __awaiter = function(thisArg, _arguments, P, generator) {
   function adopt(value2) {
-    return value2 instanceof P ? value2 : new P(function(resolve9) {
-      resolve9(value2);
+    return value2 instanceof P ? value2 : new P(function(resolve10) {
+      resolve10(value2);
     });
   }
-  return new (P || (P = Promise))(function(resolve9, reject) {
+  return new (P || (P = Promise))(function(resolve10, reject) {
     function fulfilled(value2) {
       try {
         step(generator.next(value2));
@@ -69024,7 +69024,7 @@ var __awaiter = function(thisArg, _arguments, P, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve9(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve10(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -69682,6 +69682,7 @@ function isForgeHost(value2) {
 }
 
 // src/core/forge-hints.ts
+var CHECKOUT_NOT_WRITABLE = "git can't write to the checkout's .git folder: it belongs to another user than the one launchset runs as. This isn't about the token.";
 var GITHUB2 = {
   tokenNeeded: "needs a GitHub token and the repository.",
   tokenHint: (hasRepository) => hasRepository ? "Pass --token or set GITHUB_TOKEN (in workflows: the GitHub App token)." : "Pass --token and --repo owner/repo, or set GITHUB_TOKEN and GITHUB_REPOSITORY.",
@@ -69692,6 +69693,7 @@ var GITHUB2 = {
   previewCompareNote: "Use `fetch-depth: 0` in actions/checkout.",
   missingObject: "The commit or ref isn't available locally. In GitHub Actions, check out with `fetch-depth: 0` so the full history and tags are present.",
   notARepository: "Run launchset inside a git checkout (actions/checkout in CI).",
+  checkoutNotWritable: `${CHECKOUT_NOT_WRITABLE} In GitHub Actions this happens when the job runs in a \`container:\` as another user than the one that ran actions/checkout. Run launchset as the checkout's owner, or make the checkout writable for the job's user.`,
   fullHistoryRetry: "Fetch the full history (actions/checkout with fetch-depth: 0) and try again.",
   tagsRetry: "Fetch the tags (actions/checkout with fetch-depth: 0) and try again.",
   planCheckout: (
@@ -69724,6 +69726,7 @@ var GITLAB2 = {
   previewCompareNote: 'Set `GIT_DEPTH: "0"` on the job.',
   missingObject: 'The commit or ref isn\'t available locally. In GitLab CI, set `GIT_DEPTH: "0"` on the job so the full history and tags are present.',
   notARepository: "Run launchset inside a git checkout (in GitLab CI: not with GIT_STRATEGY: none).",
+  checkoutNotWritable: `${CHECKOUT_NOT_WRITABLE} In GitLab CI this happens when the runner cloned as root and the job's image runs as another user (cimg/android runs as circleci). Run the job as root, or make the checkout writable for the job's user, e.g. \`sudo chown -R "$(id -u)" "$CI_PROJECT_DIR"\` in before_script.`,
   fullHistoryRetry: 'Fetch the full history (set GIT_DEPTH: "0" on the job) and try again.',
   tagsRetry: 'Fetch the tags (set GIT_DEPTH: "0" on the job) and try again.',
   planCheckout: `Check out the plan's commit in this job first: git checkout --detach "$LAUNCHSET_RELEASE_SHA" (with GIT_DEPTH: "0"). A child pipeline runs at its parent pipeline's commit, which a retry may not build.`,
@@ -75164,7 +75167,7 @@ var recursive = /* @__PURE__ */ new WeakMap();
 var NONE = 0;
 var ASSUMED = 1;
 var PROVEN = 2;
-function isRecursive(inst, stack, resolve9) {
+function isRecursive(inst, stack, resolve10) {
   const cached2 = recursive.get(inst);
   if (cached2 !== void 0)
     return cached2 ? PROVEN : NONE;
@@ -75174,7 +75177,7 @@ function isRecursive(inst, stack, resolve9) {
   let result = NONE;
   const check3 = (child) => {
     if (result !== PROVEN && child?._zod) {
-      const answer = isRecursive(child, stack, resolve9);
+      const answer = isRecursive(child, stack, resolve10);
       if (answer > result)
         result = answer;
     }
@@ -75185,7 +75188,7 @@ function isRecursive(inst, stack, resolve9) {
       const desc = Object.getOwnPropertyDescriptor(sh, key);
       if (spread && !desc.enumerable)
         continue;
-      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve9) : NONE;
+      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve10) : NONE;
       if (child > answer)
         answer = child;
     }
@@ -75249,7 +75252,7 @@ function isRecursive(inst, stack, resolve9) {
       break;
     // `$ZodLazy` caches its inner on the def, so a resolved edge is followed exactly
     case "lazy": {
-      const inner = def._cachedInner ?? (resolve9 ? inst._zod.innerType : void 0);
+      const inner = def._cachedInner ?? (resolve10 ? inst._zod.innerType : void 0);
       merge3(inner ? isRecursive(inner, stack, false) : ASSUMED);
       break;
     }
@@ -91124,8 +91127,8 @@ async function add(context, options) {
 }
 
 // src/flow/apply.ts
-import { mkdir as mkdir3, mkdtemp, readFile as readFile3, rm as rm2, unlink as unlink2, writeFile as writeFile4 } from "node:fs/promises";
-import { dirname as dirname3, join as join4, resolve as resolve5 } from "node:path";
+import { mkdir as mkdir3, mkdtemp, readFile as readFile3, rm as rm3, unlink as unlink2, writeFile as writeFile4 } from "node:fs/promises";
+import { dirname as dirname5, join as join6, resolve as resolve6 } from "node:path";
 
 // src/core/changelog.ts
 var import_semver3 = __toESM(require_semver2(), 1);
@@ -91387,7 +91390,17 @@ function extractSection(text2, version3) {
 // src/git/index.ts
 init_errors();
 import { execFile } from "node:child_process";
-import { posix, relative, sep } from "node:path";
+import {
+  existsSync as existsSync2,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, isAbsolute, join as join2, posix, relative, resolve, sep } from "node:path";
 var LAUNCHSET_IDENTITY = {
   name: "launchset[bot]",
   email: "launchset[bot]@users.noreply.github.com"
@@ -91597,6 +91610,67 @@ var GIT_FAILURES = {
     noTokenPush: GITLAB_JOB_TOKEN_PUSH
   }
 };
+function isLocalWriteFailure(stderr) {
+  return stderr.split("\n").some((raw) => {
+    const line = raw.trim().toLowerCase().replaceAll("\\", "/");
+    if (line.startsWith("remote:") || line.includes("://")) return false;
+    if (line.includes("unable to unlink")) return false;
+    if (line.includes("insufficient permission for adding an object")) return true;
+    if (line.includes("reftable:") && /i\/o error|permission denied/.test(line)) return true;
+    const denied = /permission denied|read-only file system|operation not permitted|unable to create directory for/.test(
+      line
+    );
+    return denied && /(^|[\s'/])\.git\/|\.lock'|\.lock\b|fetch_head/.test(line);
+  });
+}
+var SCRATCH_OWN_KEYS = /^(core\.(repositoryformatversion|bare|worktree)|extensions\..*|include\..*|includeif\..*)$/;
+function repoConfig(out) {
+  const parts = out.split("\0");
+  const entries = [];
+  for (let i = 0; i + 1 < parts.length; i += 2) {
+    const scope = parts[i];
+    const entry = parts[i + 1] ?? "";
+    if (scope !== "local" && scope !== "worktree") continue;
+    const newline = entry.indexOf("\n");
+    entries.push(
+      newline < 0 ? [entry, void 0] : [entry.slice(0, newline), entry.slice(newline + 1)]
+    );
+  }
+  return entries;
+}
+function configValue(value2) {
+  const escaped = value2.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("\n", "\\n").replaceAll("	", "\\t");
+  return `"${escaped}"`;
+}
+function configLines(key, value2) {
+  const first = key.indexOf(".");
+  const last = key.lastIndexOf(".");
+  if (first < 0) return [];
+  const section = key.slice(0, first);
+  const name = key.slice(last + 1);
+  const sub = first === last ? void 0 : key.slice(first + 1, last);
+  const header = sub === void 0 ? `[${section}]` : `[${section} "${sub.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"]`;
+  return [header, value2 === void 0 ? `	${name}` : `	${name} = ${configValue(value2)}`];
+}
+var MOVES_CHECKOUT = /* @__PURE__ */ new Set([
+  "checkout",
+  "switch",
+  "restore",
+  "reset",
+  "add",
+  "rm",
+  "mv",
+  "commit",
+  "merge"
+]);
+function subcommand(args) {
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i] ?? "";
+    if (arg === "-c" || arg === "-C") i++;
+    else if (!arg.startsWith("-")) return arg;
+  }
+  return void 0;
+}
 function classifyFailure(args, stderr, context = {}) {
   const s = stderr.toLowerCase();
   const host = context.host ?? DEFAULT_HOST;
@@ -91605,6 +91679,9 @@ function classifyFailure(args, stderr, context = {}) {
   const push = gitPushHints(host);
   const hints = forgeHints(host);
   const noToken = context.hasToken === false ? words.noTokenPush : void 0;
+  if (isLocalWriteFailure(stderr)) {
+    return { reason: "local-write", hint: hints.checkoutNotWritable };
+  }
   if (has(words.workflows)) return { reason: "workflows", hint: push.workflows };
   if (has(words.protected)) return { reason: "protected", hint: push.protected };
   if (has(words.declined)) return { reason: "protected", hint: push.declined };
@@ -91637,6 +91714,16 @@ var Git = class {
   #ownFiles;
   #prefix;
   #remoteUrl;
+  /** The scratch git dir in use ({@link scratch}), or the switch to it in progress. */
+  #scratch;
+  #scratchDir;
+  /** The checkout's top level, for `GIT_WORK_TREE` in the scratch git dir. */
+  #scratchWorkTree;
+  /**
+   * launchset changed the checkout's HEAD, index or work tree (checkout, add, commit) in the
+   * real `.git`: switching to the scratch git dir now would leave the checkout on that state.
+   */
+  #movedCheckout = false;
   constructor(options) {
     this.cwd = options.cwd;
     this.remote = options.remote ?? "origin";
@@ -91670,11 +91757,109 @@ var Git = class {
     for (const secret of this.#secrets) out = out.split(secret).join("***");
     return out.replace(/(\b[a-z][a-z0-9+.-]*:\/\/)[^/@\s]+@/gi, "$1***@");
   }
-  /** Run git and return everything; throws only when git can't be started. */
+  /**
+   * Run git and return everything; throws only when git can't be started. A command that fails
+   * because it can't write the checkout's `.git` runs again in a scratch copy ({@link scratch}).
+   */
   async exec(args, options = {}) {
     const scope = options.auth && this.#token ? await this.#authScope() : void 0;
-    const result = await this.#spawn(args, options, scope);
+    const usedScratch = this.#scratchDir !== void 0;
+    if (!usedScratch && MOVES_CHECKOUT.has(subcommand(args) ?? "")) this.#movedCheckout = true;
+    let result = await this.#spawn(args, options, scope);
+    if (result.code !== 0 && options.scratch && !usedScratch && isLocalWriteFailure(result.stderr) && await this.scratch() !== void 0) {
+      result = await this.#spawn(args, options, scope);
+    }
     return { ...result, stdout: result.stdout.toString("utf8") };
+  }
+  /** The scratch git dir launchset works in, once `.git` turned out not to be writable. */
+  get scratchDir() {
+    return this.#scratchDir;
+  }
+  /**
+   * Switch to a scratch git dir: a temporary copy of `.git` without its objects (it borrows them
+   * through `objects/info/alternates`), with the same refs, HEAD, index, shallow list, config
+   * and excludes. Every later command runs there (`GIT_DIR`, `GIT_WORK_TREE`), so fetching,
+   * tagging and checking out work as usual and nothing is written to the checkout's `.git`.
+   * Tags and branches made there reach the remote only by push, which is all launchset needs.
+   * Removed when the process exits. Undefined when it can't be made (the caller's error stands),
+   * or when launchset already moved the real checkout (it would stay where it was moved to).
+   */
+  scratch() {
+    if (this.#movedCheckout && this.#scratch === void 0) return Promise.resolve(void 0);
+    this.#scratch ??= this.#makeScratch().then(
+      (dir) => {
+        this.#scratchDir = dir;
+        return dir;
+      },
+      () => void 0
+    );
+    return this.#scratch;
+  }
+  async #makeScratch() {
+    const read = async (args) => {
+      const result = await this.#spawn(args, {});
+      if (result.code !== 0) throw new Error(result.stderr);
+      return result.stdout.toString("utf8").replace(/\n+$/, "");
+    };
+    const absolute = (path) => isAbsolute(path) ? path : resolve(this.cwd, path);
+    const gitDir = absolute(await read(["rev-parse", "--git-dir"]));
+    const commonDir = absolute(await read(["rev-parse", "--git-common-dir"]));
+    const workTree = await read(["rev-parse", "--show-toplevel"]);
+    const branch = (await this.#spawn(["symbolic-ref", "--quiet", "HEAD"], {})).stdout.toString("utf8").trim();
+    const head = branch.startsWith("refs/") ? "" : await read(["rev-parse", "--verify", "HEAD"]);
+    const refs = await read(["for-each-ref", "--format=%(objectname) %(refname) %(symref)"]);
+    const own2 = repoConfig(await read(["config", "--list", "--show-scope", "-z"]));
+    const formatVersion = own2.find(([key]) => key === "core.repositoryformatversion")?.[1];
+    const objectFormat = own2.find(([key]) => key === "extensions.objectformat")?.[1];
+    const dir = mkdtempSync(join2(tmpdir(), "launchset-git-"));
+    process.once("exit", () => rmSync(dir, { recursive: true, force: true }));
+    mkdirSync(join2(dir, "objects", "info"), { recursive: true });
+    mkdirSync(join2(dir, "refs", "heads"), { recursive: true });
+    mkdirSync(join2(dir, "refs", "tags"), { recursive: true });
+    mkdirSync(join2(dir, "info"), { recursive: true });
+    writeFileSync(join2(dir, "objects", "info", "alternates"), `${join2(commonDir, "objects")}
+`);
+    const copy = (from, to) => {
+      if (existsSync2(from)) writeFileSync(join2(dir, to), readFileSync(from));
+    };
+    copy(join2(gitDir, "index"), "index");
+    copy(join2(commonDir, "shallow"), "shallow");
+    if (gitDir !== commonDir) copy(join2(gitDir, "shallow"), "shallow");
+    copy(join2(commonDir, "info", "exclude"), join2("info", "exclude"));
+    copy(join2(gitDir, "info", "sparse-checkout"), join2("info", "sparse-checkout"));
+    for (const name of readdirSync(gitDir)) {
+      if (name.startsWith("sharedindex.")) copy(join2(gitDir, name), name);
+    }
+    writeFileSync(join2(dir, "HEAD"), branch.startsWith("refs/") ? `ref: ${branch}
+` : `${head}
+`);
+    const packed = [];
+    for (const line of refs.split("\n")) {
+      const [sha = "", name = "", target = ""] = line.split(" ");
+      if (!name.startsWith("refs/")) continue;
+      if (target.startsWith("refs/")) {
+        mkdirSync(dirname(join2(dir, name)), { recursive: true });
+        writeFileSync(join2(dir, name), `ref: ${target}
+`);
+      } else {
+        packed.push(`${sha} ${name}`);
+      }
+    }
+    if (packed.length > 0) writeFileSync(join2(dir, "packed-refs"), `${packed.join("\n")}
+`);
+    writeFileSync(
+      join2(dir, "config"),
+      [
+        "[core]",
+        `	repositoryformatversion = ${objectFormat || formatVersion === "1" ? "1" : "0"}`,
+        "	bare = false",
+        ...objectFormat ? ["[extensions]", `	objectFormat = ${configValue(objectFormat)}`] : [],
+        ...own2.filter(([key]) => !SCRATCH_OWN_KEYS.test(key)).flatMap(([key, value2]) => configLines(key, value2)),
+        ""
+      ].join("\n")
+    );
+    this.#scratchWorkTree = workTree;
+    return dir;
   }
   /**
    * Where the auth header applies (see {@link authConfigEnv}): GitHub `<server>` and the
@@ -91700,13 +91885,17 @@ var Git = class {
       LANGUAGE: "C",
       ...options.env
     };
+    if (this.#scratchDir !== void 0 && this.#scratchWorkTree !== void 0) {
+      env.GIT_DIR = this.#scratchDir;
+      env.GIT_WORK_TREE = this.#scratchWorkTree;
+    }
     Object.assign(env, configEnv([["core.hooksPath", NO_HOOKS]], env));
     if (options.auth && this.#token) {
       const { serverUrl, owner } = scope ?? { serverUrl: this.serverUrl };
       Object.assign(env, authConfigEnv(this.#token, serverUrl, env, owner, this.host));
     }
     const command = this.mask(`git ${args.join(" ")}`);
-    return new Promise((resolve9, reject) => {
+    return new Promise((resolve10, reject) => {
       const child = execFile(
         "git",
         args,
@@ -91720,7 +91909,7 @@ var Git = class {
             return;
           }
           const code2 = error63 ? error63.code : 0;
-          resolve9({ stdout: stdout ?? Buffer.alloc(0), stderr, code: code2 });
+          resolve10({ stdout: stdout ?? Buffer.alloc(0), stderr, code: code2 });
         }
       );
       if (options.input !== void 0) child.stdin?.end(options.input);
@@ -92031,7 +92220,10 @@ var Git = class {
   }
   /** Fetch every tag from the remote, replacing local tags that differ. */
   async fetchTags() {
-    await this.run(["fetch", "--tags", "--force", "--quiet", this.remote], { auth: true });
+    await this.run(["fetch", "--tags", "--force", "--quiet", this.remote], {
+      auth: true,
+      scratch: true
+    });
   }
   /**
    * Fetch `source` from the remote into the local ref `tracking` (forced, no tags). Returns
@@ -92041,15 +92233,18 @@ var Git = class {
     assertRefName("ref", source2);
     assertRefName("ref", tracking);
     const args = ["fetch", "--quiet", "--no-tags", this.remote, `+${source2}:${tracking}`];
-    const result = await this.exec(args, { auth: true });
+    const result = await this.exec(args, { auth: true, scratch: true });
     if (result.code === 0) return true;
     if (options.required) throw this.error(args, result);
     return false;
   }
-  /** Create a lightweight local tag. */
-  async createTag(name, sha) {
+  /**
+   * Create a lightweight local tag. With `pushed` (it is pushed next), a `.git` launchset can't
+   * write switches to the scratch git dir; a tag that only stays local must be in the checkout.
+   */
+  async createTag(name, sha, options = {}) {
     assertRefName("tag", name);
-    await this.run(["tag", name, sha]);
+    await this.run(["tag", name, sha], { scratch: options.pushed === true });
   }
   async deleteLocalTag(name) {
     assertRefName("tag", name);
@@ -92115,7 +92310,7 @@ ${result.stderr.trim()}`.trim());
    * that fails too, a {@link TagCleanupError} carries both errors.
    */
   async createAndPushTag(name, sha, options = {}) {
-    await this.createTag(name, sha);
+    await this.createTag(name, sha, { pushed: true });
     try {
       return await this.pushTag(name, options);
     } catch (error63) {
@@ -92151,7 +92346,7 @@ ${result.stderr.trim()}`.trim());
   async createBranch(name, sha) {
     assertRefName("branch", name);
     assertRefName("commit", sha);
-    await this.run(["branch", "--no-track", name, sha]);
+    await this.run(["branch", "--no-track", name, sha], { scratch: true });
   }
   /** Create (or reset) branch `name` at `startPoint` and check it out. */
   async checkoutNewBranch(name, startPoint) {
@@ -92288,22 +92483,22 @@ ${result.stderr}`)) {
 };
 
 // src/platforms/index.ts
-import { readFile as readFile2, stat as stat4, writeFile as writeFile3 } from "node:fs/promises";
-import { basename as basename3, dirname as dirname2, join as join3, resolve as resolve4 } from "node:path";
+import { readFile as readFile2, stat as stat5 } from "node:fs/promises";
+import { basename as basename4, dirname as dirname4, join as join5, resolve as resolve5 } from "node:path";
 
 // src/config/load.ts
 var import_jiti = __toESM(require_jiti2(), 1);
 import { readdir as readdir4, readFile } from "node:fs/promises";
-import { isAbsolute as isAbsolute2, join as join2, resolve as resolve3 } from "node:path";
+import { isAbsolute as isAbsolute3, join as join3, resolve as resolve4 } from "node:path";
 
 // node_modules/.pnpm/tinyglobby@0.2.17/node_modules/tinyglobby/dist/index.mjs
-import { readdir as readdir3, readdirSync, realpath, realpathSync, stat as stat2, statSync } from "fs";
-import { isAbsolute, posix as posix2, resolve as resolve2 } from "path";
+import { readdir as readdir3, readdirSync as readdirSync2, realpath, realpathSync, stat as stat2, statSync } from "fs";
+import { isAbsolute as isAbsolute2, posix as posix2, resolve as resolve3 } from "path";
 import { fileURLToPath } from "url";
 
 // node_modules/.pnpm/fdir@6.5.0_picomatch@4.0.7/node_modules/fdir/dist/index.mjs
 import { createRequire } from "module";
-import { basename as basename2, dirname, normalize, relative as relative2, resolve, sep as sep2 } from "path";
+import { basename as basename2, dirname as dirname2, normalize, relative as relative2, resolve as resolve2, sep as sep2 } from "path";
 import * as nativeFs from "fs";
 var __require2 = /* @__PURE__ */ createRequire(import.meta.url);
 function cleanPath(path) {
@@ -92322,7 +92517,7 @@ function isRootDirectory(path) {
 function normalizePath(path, options) {
   const { resolvePaths, normalizePath: normalizePath$1, pathSeparator } = options;
   const pathNeedsCleaning = process.platform === "win32" && path.includes("/") || path.startsWith(".");
-  if (resolvePaths) path = resolve(path);
+  if (resolvePaths) path = resolve2(path);
   if (normalizePath$1 || pathNeedsCleaning) path = cleanPath(path);
   if (path === ".") return "";
   const needsSeperator = path[path.length - 1] !== pathSeparator;
@@ -92421,10 +92616,10 @@ var resolveSymlinksAsync = function(path, state, callback$1) {
   queue.enqueue();
   fs3.realpath(path, (error63, resolvedPath) => {
     if (error63) return queue.dequeue(suppressErrors ? null : error63, state);
-    fs3.stat(resolvedPath, (error$1, stat5) => {
+    fs3.stat(resolvedPath, (error$1, stat6) => {
       if (error$1) return queue.dequeue(suppressErrors ? null : error$1, state);
-      if (stat5.isDirectory() && isRecursive2(path, resolvedPath, state)) return queue.dequeue(null, state);
-      callback$1(stat5, resolvedPath);
+      if (stat6.isDirectory() && isRecursive2(path, resolvedPath, state)) return queue.dequeue(null, state);
+      callback$1(stat6, resolvedPath);
       queue.dequeue(null, state);
     });
   });
@@ -92434,9 +92629,9 @@ var resolveSymlinks = function(path, state, callback$1) {
   queue.enqueue();
   try {
     const resolvedPath = fs3.realpathSync(path);
-    const stat5 = fs3.statSync(resolvedPath);
-    if (stat5.isDirectory() && isRecursive2(path, resolvedPath, state)) return;
-    callback$1(stat5, resolvedPath);
+    const stat6 = fs3.statSync(resolvedPath);
+    if (stat6.isDirectory() && isRecursive2(path, resolvedPath, state)) return;
+    callback$1(stat6, resolvedPath);
   } catch (e) {
     if (!suppressErrors) throw e;
   }
@@ -92447,13 +92642,13 @@ function build$2(options, isSynchronous) {
 }
 function isRecursive2(path, resolved, state) {
   if (state.options.useRealPaths) return isRecursiveUsingRealPaths(resolved, state);
-  let parent = dirname(path);
+  let parent = dirname2(path);
   let depth = 1;
   while (parent !== state.root && depth < 2) {
     const resolvedPath = state.symlinks.get(parent);
     const isSameRoot = !!resolvedPath && (resolvedPath === resolved || resolvedPath.startsWith(resolved) || resolved.startsWith(resolvedPath));
     if (isSameRoot) depth++;
-    else parent = dirname(parent);
+    else parent = dirname2(parent);
   }
   state.symlinks.set(path, resolved);
   return depth > 1;
@@ -92633,15 +92828,15 @@ var Walker = class {
         this.walkDirectory(this.state, path, path, depth - 1, this.walk);
       } else if (this.resolveSymlink && entry.isSymbolicLink()) {
         let path = joinPathWithBasePath(entry.name, directoryPath);
-        this.resolveSymlink(path, this.state, (stat5, resolvedPath) => {
-          if (stat5.isDirectory()) {
+        this.resolveSymlink(path, this.state, (stat6, resolvedPath) => {
+          if (stat6.isDirectory()) {
             resolvedPath = normalizePath(resolvedPath, this.state.options);
             if (exclude && exclude(entry.name, useRealPaths ? resolvedPath : path + pathSeparator)) return;
             this.walkDirectory(this.state, resolvedPath, useRealPaths ? resolvedPath : path + pathSeparator, depth - 1, this.walk);
           } else {
             resolvedPath = useRealPaths ? resolvedPath : path;
             const filename = basename2(resolvedPath);
-            const directoryPath$1 = normalizePath(dirname(resolvedPath), this.state.options);
+            const directoryPath$1 = normalizePath(dirname2(resolvedPath), this.state.options);
             resolvedPath = this.joinPath(filename, directoryPath$1);
             this.pushFile(resolvedPath, files, this.state.counts, filters);
           }
@@ -92914,7 +93109,7 @@ function normalizePattern(pattern, opts, props, isIgnore) {
   if (pattern[pattern.length - 1] === "/") result = pattern.slice(0, -1);
   if (result[result.length - 1] !== "*" && opts.expandDirectories) result += "/**";
   const escapedCwd = escapePath(cwd);
-  result = isAbsolute(result.replace(ESCAPING_BACKSLASHES, "")) ? posix2.relative(escapedCwd, result) : posix2.normalize(result);
+  result = isAbsolute2(result.replace(ESCAPING_BACKSLASHES, "")) ? posix2.relative(escapedCwd, result) : posix2.normalize(result);
   const parentDir = (_PARENT_DIRECTORY$exe = PARENT_DIRECTORY.exec(result)) === null || _PARENT_DIRECTORY$exe === void 0 ? void 0 : _PARENT_DIRECTORY$exe[0];
   const parts = splitPattern(result);
   if (parentDir) {
@@ -93044,11 +93239,11 @@ var defaultOptions = {
 function getOptions(options) {
   const opts = Object.assign({}, options);
   for (const key in defaultOptions) if (opts[key] === void 0) Object.assign(opts, { [key]: defaultOptions[key] });
-  opts.cwd = (opts.cwd instanceof URL ? fileURLToPath(opts.cwd) : resolve2(opts.cwd || process.cwd())).replace(BACKSLASHES, "/");
+  opts.cwd = (opts.cwd instanceof URL ? fileURLToPath(opts.cwd) : resolve3(opts.cwd || process.cwd())).replace(BACKSLASHES, "/");
   opts.ignore = ensureStringArray(opts.ignore);
   opts.fs && (opts.fs = {
     readdir: opts.fs.readdir || readdir3,
-    readdirSync: opts.fs.readdirSync || readdirSync,
+    readdirSync: opts.fs.readdirSync || readdirSync2,
     realpath: opts.fs.realpath || realpath,
     realpathSync: opts.fs.realpathSync || realpathSync,
     stat: opts.fs.stat || stat2,
@@ -93099,7 +93294,7 @@ var CONFIG_FILE_NAMES = [
   "launchset.config.json"
 ];
 async function findConfigFile(dir) {
-  const root = resolve3(dir);
+  const root = resolve4(dir);
   let entries;
   try {
     entries = await readdir4(root);
@@ -93122,7 +93317,7 @@ async function findConfigFile(dir) {
       { hint: "Keep one of them and delete the others." }
     );
   }
-  return join2(root, found[0]);
+  return join3(root, found[0]);
 }
 var CONFIG_MODULES = ["launchset", "@demonsters/launchset"];
 async function readConfigFile(file2) {
@@ -93175,7 +93370,7 @@ async function readConfigFile(file2) {
   return value2;
 }
 function makeFile(root, field, format2, path) {
-  const absolute = isAbsolute2(path) ? path : resolve3(root, path);
+  const absolute = isAbsolute3(path) ? path : resolve4(root, path);
   return { field, format: format2, path: toRel(root, absolute), absolute };
 }
 async function collectSourceFiles(target, root) {
@@ -93195,7 +93390,7 @@ async function collectSourceFiles(target, root) {
     files.push(file2);
   };
   const needXcodeproj = async (field, path) => {
-    const dir = isAbsolute2(path) ? path : resolve3(root, path);
+    const dir = isAbsolute3(path) ? path : resolve4(root, path);
     const info2 = await statOrNull(dir);
     if (!info2?.isDirectory()) {
       issues.push({
@@ -93204,7 +93399,7 @@ async function collectSourceFiles(target, root) {
       });
       return;
     }
-    await needFile(field, "pbxproj", join2(dir, "project.pbxproj"));
+    await needFile(field, "pbxproj", join3(dir, "project.pbxproj"));
   };
   if (target.type === "android") {
     const source2 = target.source;
@@ -93219,19 +93414,19 @@ async function collectSourceFiles(target, root) {
         await needFile(`${base}.file`, "expo", source2.file);
         break;
       case "flutter":
-        await needFile(`${base}.dir`, "pubspec", join2(source2.dir, "pubspec.yaml"));
+        await needFile(`${base}.dir`, "pubspec", join3(source2.dir, "pubspec.yaml"));
         break;
       case "capacitor": {
-        const groovy = join2(source2.dir, "android/app/build.gradle");
-        const kts = join2(source2.dir, "android/app/build.gradle.kts");
+        const groovy = join3(source2.dir, "android/app/build.gradle");
+        const kts = join3(source2.dir, "android/app/build.gradle.kts");
         const [g, k] = await Promise.all([
-          statOrNull(resolve3(root, groovy)),
-          statOrNull(resolve3(root, kts))
+          statOrNull(resolve4(root, groovy)),
+          statOrNull(resolve4(root, kts))
         ]);
         if (g?.isFile() && k?.isFile()) {
           issues.push({
             path: `${base}.dir`,
-            message: `both ${toRel(root, resolve3(root, groovy))} and build.gradle.kts exist: use source { kind: "gradle", file } to pick one`
+            message: `both ${toRel(root, resolve4(root, groovy))} and build.gradle.kts exist: use source { kind: "gradle", file } to pick one`
           });
         } else if (g?.isFile()) {
           files.push(makeFile(root, `${base}.dir`, "gradle", groovy));
@@ -93240,7 +93435,7 @@ async function collectSourceFiles(target, root) {
         } else {
           issues.push({
             path: `${base}.dir`,
-            message: `file not found: ${toRel(root, resolve3(root, groovy))} (or build.gradle.kts)`
+            message: `file not found: ${toRel(root, resolve4(root, groovy))} (or build.gradle.kts)`
           });
         }
         break;
@@ -93253,7 +93448,7 @@ async function collectSourceFiles(target, root) {
         await needXcodeproj(`${base}.file`, source2.file);
         break;
       case "capacitor":
-        await needXcodeproj(`${base}.dir`, join2(source2.dir, "ios/App/App.xcodeproj"));
+        await needXcodeproj(`${base}.dir`, join3(source2.dir, "ios/App/App.xcodeproj"));
         break;
       case "plist":
         for (const [index, file2] of source2.files.entries()) {
@@ -93267,21 +93462,21 @@ async function collectSourceFiles(target, root) {
         await needFile(`${base}.file`, "expo", source2.file);
         break;
       case "flutter":
-        await needFile(`${base}.dir`, "pubspec", join2(source2.dir, "pubspec.yaml"));
+        await needFile(`${base}.dir`, "pubspec", join3(source2.dir, "pubspec.yaml"));
         break;
     }
   }
   return { files, issues };
 }
 async function resolveSourcePaths(target, root) {
-  const { files, issues } = await collectSourceFiles(target, resolve3(root));
+  const { files, issues } = await collectSourceFiles(target, resolve4(root));
   if (issues.length > 0) throw new ConfigError(issues);
   return files;
 }
 async function expandFilePattern(pattern, root) {
   if (!isDynamicPattern(pattern)) {
-    const info2 = await statOrNull(resolve3(root, pattern));
-    return info2?.isFile() ? [toRel(root, resolve3(root, pattern))] : [];
+    const info2 = await statOrNull(resolve4(root, pattern));
+    return info2?.isFile() ? [toRel(root, resolve4(root, pattern))] : [];
   }
   const matches = await glob([pattern], {
     cwd: root,
@@ -93293,10 +93488,10 @@ async function expandFilePattern(pattern, root) {
   return matches.sort();
 }
 async function checkReferencedFiles(config2, root) {
-  const absRoot = resolve3(root);
+  const absRoot = resolve4(root);
   const issues = [];
   const exists2 = async (field, path) => {
-    const absolute = resolve3(absRoot, path);
+    const absolute = resolve4(absRoot, path);
     const info2 = await statOrNull(absolute);
     if (!info2?.isFile()) {
       issues.push({
@@ -93329,7 +93524,7 @@ async function checkReferencedFiles(config2, root) {
   return issues;
 }
 async function loadConfig(cwd) {
-  const root = resolve3(cwd);
+  const root = resolve4(cwd);
   const file2 = await findConfigFile(root);
   const name = toRel(root, file2);
   const raw = await readConfigFile(file2);
@@ -93341,6 +93536,35 @@ async function loadConfig(cwd) {
 
 // src/platforms/index.ts
 init_errors();
+
+// src/core/write-file.ts
+import { randomBytes } from "node:crypto";
+import { chmod as chmod2, realpath as realpath2, rename as rename2, rm as rm2, stat as stat4, writeFile as writeFile3 } from "node:fs/promises";
+import { basename as basename3, dirname as dirname3, join as join4 } from "node:path";
+var NOT_WRITABLE = /* @__PURE__ */ new Set(["EACCES", "EPERM"]);
+var errorCode = (error63) => error63?.code;
+async function writeOrReplace(path, content) {
+  try {
+    await writeFile3(path, content);
+    return;
+  } catch (error63) {
+    if (!NOT_WRITABLE.has(errorCode(error63) ?? "")) throw error63;
+    const target = await realpath2(path).catch(() => path);
+    const temp = join4(
+      dirname3(target),
+      `.${basename3(target)}.${randomBytes(4).toString("hex")}.tmp`
+    );
+    try {
+      const mode = (await stat4(target)).mode & 511;
+      await writeFile3(temp, content);
+      await chmod2(temp, mode | 128);
+      await rename2(temp, target);
+    } catch {
+      await rm2(temp, { force: true }).catch(() => void 0);
+      throw error63;
+    }
+  }
+}
 
 // node_modules/.pnpm/jsonc-parser@3.3.1/node_modules/jsonc-parser/lib/esm/impl/scanner.js
 function createScanner(text2, ignoreTrivia = false) {
@@ -96212,7 +96436,7 @@ function unquote(value2) {
 // src/platforms/index.ts
 async function isFile(path) {
   try {
-    return (await stat4(path)).isFile();
+    return (await stat5(path)).isFile();
   } catch {
     return false;
   }
@@ -96259,7 +96483,7 @@ function sourceBinding(target, file2) {
 async function fileEntryBindings(target, entry, index, root) {
   const field = `targets.${target.name}.files.${index}`;
   const one = (stamper, options, extra = {}) => {
-    const absolute = resolve4(root, entry.path);
+    const absolute = resolve5(root, entry.path);
     return [
       {
         path: entry.path,
@@ -96297,7 +96521,7 @@ async function fileEntryBindings(target, entry, index, root) {
       const matches = await expandFilePattern(entry.path, root);
       const bindings = [];
       for (const path of matches) {
-        const absolute = resolve4(root, path);
+        const absolute = resolve5(root, path);
         const text2 = await readFile2(absolute, "utf8");
         if (!hasImageRef(text2, target.image)) continue;
         bindings.push({
@@ -96332,7 +96556,7 @@ async function targetBindings(target, root) {
 }
 async function versionFileBindings(config2, root) {
   const file2 = config2.version.file;
-  const absolute = resolve4(root, file2);
+  const absolute = resolve5(root, file2);
   if (versionFileFormat(file2) === "pubspec") {
     return [
       {
@@ -96359,11 +96583,11 @@ async function versionFileBindings(config2, root) {
       ciOnly: false
     }
   ];
-  if (basename3(file2) === "package.json") {
+  if (basename4(file2) === "package.json") {
     for (const lock of ["package-lock.json", "npm-shrinkwrap.json"]) {
-      const lockAbsolute = join3(dirname2(absolute), lock);
+      const lockAbsolute = join5(dirname4(absolute), lock);
       if (await isFile(lockAbsolute)) {
-        const path = join3(dirname2(file2), lock).replaceAll("\\", "/");
+        const path = join5(dirname4(file2), lock).replaceAll("\\", "/");
         bindings.push({
           path,
           absolute: lockAbsolute,
@@ -96380,7 +96604,7 @@ async function versionFileBindings(config2, root) {
   return bindings;
 }
 async function readRootVersion(config2, root) {
-  const absolute = resolve4(root, config2.version.file);
+  const absolute = resolve5(root, config2.version.file);
   const text2 = await readFile2(absolute, "utf8").catch((error63) => {
     throw new LaunchsetError(
       "version-file-missing",
@@ -96470,7 +96694,7 @@ async function stampForBuild(config2, root, plan, targetPlan) {
   return apply(work);
 }
 async function writeChanges(changes) {
-  for (const change of changes) await writeFile3(change.absolute, change.after);
+  for (const change of changes) await writeOrReplace(change.absolute, change.after);
 }
 async function checkConsistency(config2, root) {
   const version3 = await readRootVersion(config2, root);
@@ -96523,7 +96747,7 @@ async function planReleaseChanges(context, content) {
       after: change.after
     });
   }
-  const changelogAbsolute = resolve5(context.cwd, content.changelogFile);
+  const changelogAbsolute = resolve6(context.cwd, content.changelogFile);
   const changelogBefore = await readOrNull(changelogAbsolute);
   changes.push({
     path: await git.toRepoPath(content.changelogFile),
@@ -96532,7 +96756,7 @@ async function planReleaseChanges(context, content) {
     after: insertSection(changelogBefore, content.section)
   });
   for (const path of content.deletePaths) {
-    const absolute = join4(top, path);
+    const absolute = join6(top, path);
     const before = await readOrNull(absolute);
     if (before !== null) changes.push({ path, absolute, before, after: null });
   }
@@ -96545,7 +96769,7 @@ async function writePlannedChanges(changes) {
         if (error63.code !== "ENOENT") throw error63;
       });
     } else {
-      await mkdir3(dirname3(change.absolute), { recursive: true });
+      await mkdir3(dirname5(change.absolute), { recursive: true });
       await writeFile4(change.absolute, change.after);
     }
   }
@@ -98053,6 +98277,13 @@ function apiMessage2(data, fallback) {
   const parts = [record3.message, record3.error, record3.error_description].map(flatten).filter(Boolean);
   return parts.length ? [...new Set(parts)].join(": ").slice(0, 500) : fallback;
 }
+function hostOf(apiUrl) {
+  try {
+    return new URL(apiUrl).host;
+  } catch {
+    return "<your GitLab host>";
+  }
+}
 function hintFor2(status2, message2, info2, hints = {}) {
   const job = info2.tokenKind === "job";
   const own2 = status2 === void 0 || job ? void 0 : hints[status2];
@@ -98061,7 +98292,7 @@ function hintFor2(status2, message2, info2, hints = {}) {
     case void 0:
       return `Could not reach the GitLab API at ${info2.apiUrl}. Check the network and CI_API_V4_URL.`;
     case 401:
-      return job ? "CI_JOB_TOKEN was rejected (the job may have finished). Set LAUNCHSET_TOKEN to a project or group access token." : "The token is invalid or expired. LAUNCHSET_TOKEN must be a valid project or group access token with the `api` scope.";
+      return job ? "CI_JOB_TOKEN was rejected (the job may have finished). Set LAUNCHSET_TOKEN to a project or group access token." : `The token is invalid or expired. LAUNCHSET_TOKEN must be a valid project or group access token with the \`api\` scope. For commands you run by hand, such as \`launchset mark\`, glab's token works too: LAUNCHSET_TOKEN=$(glab config get token --host ${hostOf(info2.apiUrl)}) launchset mark \u2026`;
     case 403:
       if (job) {
         return "CI_JOB_TOKEN can't do this (it can only read merge requests and notes). Set LAUNCHSET_TOKEN to a project or group access token.";
@@ -98189,7 +98420,7 @@ function createGitLab(options) {
   const serverUrl = (options.serverUrl || apiUrl.replace(/\/api\/v4$/, "")).replace(/\/+$/, "");
   const links = forgeLinks({ host: "gitlab", serverUrl, repository });
   const headers = {
-    [tokenKind === "job" ? "JOB-TOKEN" : "PRIVATE-TOKEN"]: token,
+    ...tokenKind === "job" ? { "JOB-TOKEN": token } : { Authorization: `Bearer ${token}` },
     "User-Agent": "launchset",
     Accept: "application/json"
   };
@@ -98627,7 +98858,7 @@ function requireForge(context, what) {
 
 // src/flow/gather.ts
 import { readdir as readdir5, readFile as readFile5 } from "node:fs/promises";
-import { join as join5 } from "node:path";
+import { join as join7 } from "node:path";
 init_errors();
 
 // src/core/finalize.ts
@@ -99416,7 +99647,7 @@ async function readChangesetFiles(context, options = {}) {
       if (text2 !== void 0) files.push(readChangesetFile(text2, path));
     }
   } else {
-    const absolute = join5(context.cwd, CHANGESET_DIR);
+    const absolute = join7(context.cwd, CHANGESET_DIR);
     let names;
     try {
       names = await readdir5(absolute);
@@ -99427,7 +99658,7 @@ async function readChangesetFiles(context, options = {}) {
     for (const name of names) {
       const path = `${dir}/${name}`;
       if (!isChangesetPath(path, dir)) continue;
-      const text2 = await readFile5(join5(absolute, name), "utf8");
+      const text2 = await readFile5(join7(absolute, name), "utf8");
       files.push(readChangesetFile(text2, path));
     }
   }
@@ -100045,7 +100276,7 @@ async function pushCheck(context, options) {
 
 // src/flow/finalize.ts
 import { writeFile as writeFile5 } from "node:fs/promises";
-import { resolve as resolve6 } from "node:path";
+import { resolve as resolve7 } from "node:path";
 
 // src/flow/git-ops.ts
 init_errors();
@@ -100288,7 +100519,7 @@ async function backport(context, forge, action) {
     message: action.commitMessage,
     what: "The changelog backport",
     write: async () => {
-      await writeFile5(resolve6(context.cwd, action.file), updated);
+      await writeFile5(resolve7(context.cwd, action.file), updated);
       return [repoPath];
     }
   });
@@ -100443,39 +100674,22 @@ async function mark(context, options) {
     marker = markerTag(config2.tags, options.target, version3);
     byHand = true;
   }
+  const manual = byHand && target.release === "manual";
+  const planInput = { target: target.name, version: version3, marker, sha, options };
+  const preflight = manual ? await planReleaseUpdate(context, planInput) : void 0;
   const result = await ensureTag(context, marker, sha);
   const releaseUpdates = [];
   let releaseNote = "";
-  if (byHand && target.release === "manual") {
-    const { releaseName } = forgeWords(context.host);
-    const forge = requireForge(context, `Updating the ${releaseName} of a hand-shipped target`);
-    const tags = await readTagSnapshot(context);
-    const tag2 = releaseTag(config2.tags, version3);
-    const plan = buildShipPlan(
-      {
-        config: config2,
-        branch: await tryResolveBranch(context) ?? config2.baseBranch,
-        tags,
-        now: context.now,
-        ...context.run ? { run: context.run } : {},
-        ...context.repository ? { repository: context.repository } : {},
-        ...context.host !== DEFAULT_HOST ? { host: context.host } : {}
-      },
-      target.name,
-      version3,
-      { buildNumber: options.buildNumber ?? null }
-    );
-    const changelogPath = await changelogFilePath(context);
-    const finalized = planFinalize({
-      config: config2,
-      plan,
-      tags,
-      changelog: await context.git.showFile(sha, changelogPath) ?? null,
-      releases: await existingReleases(forge, [tag2]),
-      now: context.now,
-      host: context.host
-    });
-    const { executed } = await executeFinalizeActions(context, forge, finalized.actions);
+  if (preflight) {
+    const { tag: tag2, releaseName } = preflight;
+    let executed;
+    try {
+      const { forge, finalized } = await planReleaseUpdate(context, planInput);
+      ({ executed } = await executeFinalizeActions(context, forge, finalized.actions));
+    } catch (error63) {
+      const pushed = await context.git.hasRemote();
+      throw releaseUpdateFailed(error63, { marker, sha, tag: tag2, releaseName, result, pushed, options });
+    }
     releaseUpdates.push(...executed);
     releaseNote = executed.length > 0 ? `Updated the ${tag2} ${releaseName}: ${target.name} is listed as shipped.` : `The ${tag2} ${releaseName} already lists ${target.name} as shipped.`;
   }
@@ -100497,6 +100711,63 @@ async function mark(context, options) {
     ],
     data: { target: options.target, version: version3, marker, sha, result, releaseUpdates }
   };
+}
+async function planReleaseUpdate(context, input2) {
+  const { config: config2 } = context;
+  const { target, version: version3, marker, sha, options } = input2;
+  const { releaseName } = forgeWords(context.host);
+  const forge = requireForge(context, `Updating the ${releaseName} of a hand-shipped target`);
+  const refs = await context.git.tags();
+  const tags = snapshotTags(
+    refs.some((r) => r.name === marker) ? refs : [...refs, { name: marker, sha }],
+    config2
+  );
+  const tag2 = releaseTag(config2.tags, version3);
+  const plan = buildShipPlan(
+    {
+      config: config2,
+      branch: await tryResolveBranch(context) ?? config2.baseBranch,
+      tags,
+      now: context.now,
+      ...context.run ? { run: context.run } : {},
+      ...context.repository ? { repository: context.repository } : {},
+      ...context.host !== DEFAULT_HOST ? { host: context.host } : {}
+    },
+    target,
+    version3,
+    { buildNumber: options.buildNumber ?? null }
+  );
+  const changelogPath = await changelogFilePath(context);
+  const finalized = planFinalize({
+    config: config2,
+    plan,
+    tags,
+    changelog: await context.git.showFile(sha, changelogPath) ?? null,
+    releases: await existingReleases(forge, [tag2]),
+    now: context.now,
+    host: context.host
+  });
+  return { forge, finalized, tag: tag2, releaseName };
+}
+function releaseUpdateFailed(error63, input2) {
+  const { marker, sha, tag: tag2, releaseName, result, pushed, options } = input2;
+  const { message: message2, hint } = describeError(error63);
+  const where = result !== "created" ? "already exists" : pushed ? "was pushed" : "was created";
+  const command = [
+    "launchset mark",
+    `--target ${options.target}`,
+    `--version ${options.version}`,
+    ...options.buildNumber != null ? [`--build-number ${options.buildNumber}`] : []
+  ].join(" ");
+  return new LaunchsetError(
+    "release-update-failed",
+    `${marker} ${where} at ${sha.slice(0, 7)}, but updating the ${tag2} ${releaseName} failed: ${message2}`,
+    {
+      hint: `${hint ? `${hint}
+` : ""}Run mark again with the same options to finish (\`${command}\`, plus \`--repo\` if you passed it), with a working token if the token was the problem: the marker stays as it is and only the ${releaseName} is updated.`,
+      cause: error63
+    }
+  );
 }
 
 // src/flow/outputs.ts
@@ -101274,7 +101545,7 @@ init_errors();
 
 // src/flow/baseline.ts
 import { readFile as readFile6 } from "node:fs/promises";
-import { basename as basename4 } from "node:path";
+import { basename as basename5 } from "node:path";
 
 // src/core/baseline.ts
 function baselineAction(config2, input2) {
@@ -101346,7 +101617,7 @@ async function applyBaseline(context, state, options = {}) {
   };
 }
 async function configCommitted(context, sha) {
-  const path = await context.git.toRepoPath(basename4(context.configFile));
+  const path = await context.git.toRepoPath(basename5(context.configFile));
   const [committed, current] = await Promise.all([
     context.git.showFile(sha, path),
     readFile6(context.configFile, "utf8")
@@ -101612,7 +101883,7 @@ init_http();
 init_redact();
 init_types();
 import { readFile as readFile7 } from "node:fs/promises";
-import { dirname as dirname4, resolve as resolve7 } from "node:path";
+import { dirname as dirname6, resolve as resolve8 } from "node:path";
 var DEFAULT_NPM_REGISTRY = "https://registry.npmjs.org/";
 var NPM_TOKEN_ENV = ["LAUNCHSET_NPM_TOKEN", "NODE_AUTH_TOKEN"];
 var API = "npm registry";
@@ -101640,7 +101911,7 @@ async function readOptional(file2) {
   }
 }
 async function readPackageInfo(packageFile, ctx) {
-  const file2 = resolve7(ctx.cwd, packageFile);
+  const file2 = resolve8(ctx.cwd, packageFile);
   const text2 = await readOptional(file2);
   if (text2 === void 0) {
     throw new VerifyError(
@@ -101666,9 +101937,9 @@ async function readPackageInfo(packageFile, ctx) {
     };
   }
   const scope = name.startsWith("@") ? name.slice(0, name.indexOf("/")) : void 0;
-  const dirs = [.../* @__PURE__ */ new Set([dirname4(file2), resolve7(ctx.cwd)])];
+  const dirs = [.../* @__PURE__ */ new Set([dirname6(file2), resolve8(ctx.cwd)])];
   for (const dir of dirs) {
-    const npmrcFile = resolve7(dir, ".npmrc");
+    const npmrcFile = resolve8(dir, ".npmrc");
     const npmrc = await readOptional(npmrcFile);
     if (npmrc === void 0) continue;
     const config2 = parseNpmrc(npmrc, ctx.env);
@@ -101755,7 +102026,7 @@ init_http();
 init_types();
 import { readFile as readFile8 } from "node:fs/promises";
 import { homedir } from "node:os";
-import { join as join6 } from "node:path";
+import { join as join8 } from "node:path";
 var REGISTRY_ENV = {
   username: "LAUNCHSET_REGISTRY_USERNAME",
   password: "LAUNCHSET_REGISTRY_PASSWORD",
@@ -101811,8 +102082,8 @@ function parseImageName(image) {
   };
 }
 function dockerConfigPath(env) {
-  if (env.DOCKER_CONFIG) return join6(env.DOCKER_CONFIG, "config.json");
-  return join6(env.HOME || homedir(), ".docker", "config.json");
+  if (env.DOCKER_CONFIG) return join8(env.DOCKER_CONFIG, "config.json");
+  return join8(env.HOME || homedir(), ".docker", "config.json");
 }
 async function readDockerConfig(file2) {
   let text2;
@@ -102380,7 +102651,7 @@ async function main() {
     const inputs = readInputs((name) => getInput(name));
     command = inputs.command;
     if (inputs.token) setSecret(inputs.token);
-    const root = resolve8(process.env.GITHUB_WORKSPACE || process.cwd(), inputs.workingDirectory);
+    const root = resolve9(process.env.GITHUB_WORKSPACE || process.cwd(), inputs.workingDirectory);
     const context = await createContext({
       cwd: root,
       ...inputs.token ? { token: inputs.token } : {},
